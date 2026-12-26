@@ -1,0 +1,8 @@
+/build/
+/runs/
+*.obj
+*.pdb
+*.res
+*.ilk
+*.tmp
+*.user

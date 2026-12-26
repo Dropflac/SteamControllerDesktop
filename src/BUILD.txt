@@ -1,0 +1,76 @@
+Steam Controller Desktop 0.3.0 — build from this directory
+
+On Windows, run build.cmd from the repository root with Zig 0.14.1 on PATH.
+Then run .\tests\run-windows.ps1 in PowerShell for the mock reader and XBus
+tests. Both commands keep their outputs under build. To check a PuckProbe 1.2
+log with a real XInput disconnect, use .\tests\verify_probe.ps1 <log-file>.
+
+Build toolchain used: Zig 0.14.1 (zig cc, zig rc), target x86_64-windows-gnu.
+No additional desktop runtime is required. The Xbox mode requires the separately
+installed ViGEmBus driver. The target distribution is ViGEmBus Setup 1.22.0.
+The packaged build.cmd keeps outputs in build. The manual commands below
+produce a separate SteamControllerDesktop-rebuilt.exe.
+
+zig rc /fo pm.res resource.rc
+zig cc -target x86_64-windows-gnu -O2 -Wall -Wextra -Werror -municode -Wl,--subsystem,windows -s -isystem vendor main.c reader.c core.c gamepad.c keys.c xbus.c -lxinput1_4 pm.res -o SteamControllerDesktop-rebuilt.exe -lhid -lsetupapi -lgdi32 -luser32 -lshell32 -ladvapi32 -ldwmapi
+
+Portable offline tests (from src with GCC on Linux):
+gcc -std=c11 -O2 -Wall -Wextra -Werror -pedantic core.c test_core.c -lm -o test_core
+./test_core
+gcc -std=c11 -O2 -Wall -Wextra -Werror -pedantic core.c gamepad.c test_gamepad.c -lm -o test_gamepad
+./test_gamepad
+
+The EXE uses the Windows HID driver and SendInput for mouse and keyboard output. No Steam APIs.
+A single physical controller is selected by VID/PID, vendor usage, interface
+and a known state report. The only feature write is transient Lizard Mode Off.
+For Puck 1304 with 64-byte output, the mouse layer can send finite ticks
+on the left (side 0) or right (side 1) pad, plus right clicks. Output 0x82
+uses command 1 for a tick or 2 for a click and a signed gain in dB. Both
+pads share a bounded rate and one overlapped write independent of reads.
+Right press gain is -14, -4 (default) or 0 dB. Release stays at -14 dB
+in these three modes. Single mode uses command 1 at +2 dB on press only.
+Right motion ticks are suppressed while held and for 64 ms after release
+in single mode. The actuator address selects the pad, with no finger X/Y.
+The physical pad edge selects this pulse independently of the RT/A binding.
+Left ticks follow finger travel only. Direct vertical scrolling scales
+from 85% at <=60 raw units/ms to 100% at >=135. Coast uses the raw speed.
+The fallback skips both writes and does not permit the Xbox mode.
+Xbus.c uses a separate device handle and ViGEmBus public IOCTLs for a single
+Xbox 360 target. The optional XInputGetState check is restricted to that target's
+user index. The app does not download drivers or modify game files.
+
+Third-party notices
+The unmodified ViGEmClient SDK headers in vendor/ViGEm are distributed under
+the MIT license. Individual license notices are preserved in both headers.
+See also vendor/ViGEm/LICENSE.txt. Upstream commit b66d02d57e32cc8595369c53418b843e958649b4.
+https://github.com/nefarius/ViGEmClient/tree/b66d02d57e32cc8595369c53418b843e958649b4
+The driver itself is not included. No ViGEmClient DLL is needed.
+
+Protocol and platform references (consulted 2026-12-26)
+https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0
+https://docs.nefarius.at/projects/ViGEm/End-of-Life/
+https://learn.microsoft.com/en-us/windows/win32/api/xinput/ns-xinput-xinput_gamepad
+https://learn.microsoft.com/en-us/windows/win32/api/xinput/nf-xinput-xinputgetstate
+https://github.com/libsdl-org/SDL/blob/main/src/joystick/hidapi/SDL_hidapi_steam_triton.c
+https://github.com/libsdl-org/SDL/blob/main/src/joystick/hidapi/steam/controller_structs.h
+https://github.com/tkubicz/steam-controller-bridge/blob/main/docs/STEAM_CONTROLLER_PROTOCOL.md
+https://github.com/ddeverill/SteamlessController/blob/main/src/steam/SteamController.h
+https://github.com/ddeverill/SteamlessController/blob/main/src/steam/SteamController.cpp
+https://github.com/hifihedgehog/PadForge/issues/622
+https://github.com/CouchTurtle/sc2-research/blob/main/docs/HAPTICS.md
+https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput
+https://help.steampowered.com/en/faqs/view/33E8-5EDF-24E6-4CFB
+
+Independent implementation. Steam Controller Desktop is not affiliated with Valve, Microsoft or Nefarius.
+
+The D-pad keyboard is implemented by keys.c and keyboard_view.h. It
+keeps the active window focused. Only deliberate button actions emit keyboard input.
+A 0x43 report has charge state at byte 1 and percentage at byte 2.
+The observer used with Steam opens shared read-only handles and skips
+all feature reports, haptics, input injection and virtual bus output.
+The DirectRight profile is based on SteamlessController v1.25, MIT.
+See SteamlessController-LICENSE.txt and https://github.com/ddeverill/SteamlessController/tree/v1.25
+To build the optional per-user installer, compile setup.iss from the
+repository root with Inno Setup 6.7.4 after running build.cmd.
+The installer uses the current user's Programs directory and Start menu.
+It never installs a driver. The startup task is selected by default.
