@@ -22,6 +22,11 @@ try {
 
     # These suites rely on assert(), including calls inside the assertions.
     $flags = @('-target','x86_64-windows-gnu','-std=c11','-O2','-UNDEBUG','-Wall','-Wextra','-Werror','-Isrc')
+    zig cc @flags tests/test_ui_language.c -o build/test_ui_language.exe
+    if ($LASTEXITCODE) { throw 'UI language test build failed' }
+    .\build\test_ui_language.exe
+    if ($LASTEXITCODE) { throw 'UI language test failed' }
+
     zig cc @flags -Itests/reader -Ibuild tests/reader/test.c src/core.c src/gamepad.c src/keys.c -o build/test_reader.exe
     if ($LASTEXITCODE) { throw 'Reader build failed' }
     .\build\test_reader.exe

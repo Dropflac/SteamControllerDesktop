@@ -1,10 +1,9 @@
-STEAM CONTROLLER DESKTOP                                      0.3.0
+STEAM CONTROLLER DESKTOP                                      0.3.1
 Windows 11 x64  /  Steam Controller (2026)  /  Puck receiver
 =====================================================================
 
 Use your controller as a mouse, type in English or Russian, and check
-the battery from the Windows system tray. The app menus are in Russian.
-This guide pairs the labels you will see with their English meanings.
+the battery from the Windows system tray.
 
 01   GET STARTED
 ---------------------------------------------------------------------
@@ -12,7 +11,8 @@ This guide pairs the labels you will see with their English meanings.
 1. Run the installer for your Windows account. Start at sign-in is
    selected by default. Leave the launch option checked on the last page.
    Using the portable ZIP? Extract it to a permanent folder and run
-   SteamControllerDesktop.exe. You can enable startup in Settings.
+   SteamControllerDesktop.exe. To enable startup, open Settings and
+   select “Start at sign-in”.
 2. Plug in Puck and turn on the paired controller. For desktop control,
    choose Steam > Exit. Closing the Steam window may leave it running.
 3. Find the icon by the clock, under the ^ arrow if necessary. Hover for
@@ -22,6 +22,22 @@ This guide pairs the labels you will see with their English meanings.
 Mouse and keyboard need no extra driver. When Steam starts, it takes
 over input. The app can still show connection and battery status when
 reports are available. Fully exit Steam to return to mouse mode.
+
+APP LANGUAGE
+
+The app checks your Windows display language each time it starts.
+It uses Russian if Windows is in Russian and English for all other
+display languages.
+
+To switch for one session, right-click the tray icon and choose Exit.
+Open PowerShell in the folder containing the EXE. Run the first command
+for English or the second for Russian.
+
+  .\SteamControllerDesktop.exe --lang=en
+  .\SteamControllerDesktop.exe --lang=ru
+
+The next normal launch follows Windows again. The on-screen keyboard
+has its own language switch. Press RB while the keyboard is open.
 
 02   MOUSE CONTROLS
 ---------------------------------------------------------------------
@@ -42,22 +58,23 @@ and move the pointer. Flick the left pad to coast, then touch it to stop.
 
 A fresh profile starts at 100% for both speeds, with inertia on both
 pads. For a slower pointer that stops on lift and phone-style scrolling,
-open «Настройки» (Settings) and try these options.
+open Settings and try these options.
 
-  «Скорость курсора» (Pointer speed)           40%
-  «Скорость прокрутки» (Scroll speed)         100%
-  «Обратная прокрутка» (Reverse scrolling)    On
+  Pointer speed          40%
+  Scroll speed          100%
+  Reverse scrolling     On
 
-Under «Трекпады» (Trackpads), enable «Правый трекпад как в
-SteamlessController» (SteamlessController-style right pad). This profile
-has its own click feedback. Turn it off to adjust right-pad inertia and
-click strength again. You can toggle feedback on each pad through Puck.
+Under Trackpads, enable “SteamlessController-style right trackpad”.
+This profile has its own click feedback. Turn it off to adjust right-pad
+inertia and click strength again. With Puck, you can toggle feedback
+independently for each pad.
 
 04   TYPE WITH THE D-PAD
 ---------------------------------------------------------------------
 
-Click a text field, release the buttons, then tap X. The keyboard opens
-in English with G selected. Keep the target window active while typing.
+Click a text field, release the buttons, then tap X. In either app
+language, the keyboard opens in English with G selected. Switching
+windows closes the keyboard.
 
   D-pad     Move the selection. Hold to repeat.
   A         Type the selected key
@@ -68,10 +85,9 @@ in English with G selected. Keep the target window active while typing.
   LT / LB   Shift for the next character / toggle Caps Lock
   B         Close the keyboard
 
-Try it in Notepad. To type “gin”, select g, i and n and tap A for each.
-Press B, then X to start again at G. Press RB, A, RT, A. You should see
-the Russian letter “п” twice, separated by a line break. The bottom row
-has cursor arrows, «Вставить» (Paste) and a key to move the panel.
+Try it in a blank Notepad window. Press X, RB, A, RT, A, B in order.
+You should see the Russian letter “п” on two separate lines. The bottom
+row has cursor arrows, Paste and a key to move the panel.
 
 05   OPTIONAL XBOX 360 MODE
 ---------------------------------------------------------------------
@@ -81,32 +97,33 @@ driver. The driver project is retired. If you need the driver, review
 the official release before installing it with administrator approval.
 https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0
 
-With Steam closed, choose «Xbox 360» or hold only the two upper rear
+With Steam closed, choose Xbox 360 or hold only the two upper rear
 buttons L4 + R4 for 1.2 seconds, then release both. Press Win + R, type
 joy.cpl and check the virtual controller in Properties before starting
-the game. XInput was verified in Windows. Game compatibility may vary.
+the game. XInput has been tested in Windows. Testing in a game outside
+Steam is still pending.
 
 Hold R5 for temporary mouse control while the virtual gamepad stays
 connected. Release R5, the buttons and the triggers to resume play.
-Choose «Мышь» (Mouse) or repeat L4 + R4 to disconnect the virtual pad.
+Choose Mouse or repeat L4 + R4 to disconnect the virtual pad.
 Game rumble and gyro input are unavailable in this mode.
 
 06   TROUBLESHOOTING AND REMOVAL
 ---------------------------------------------------------------------
 
-«Puck найден» (Puck found) means the receiver is present. Check power
-and pairing, then right-click the tray icon and choose «Диагностика»
-(Diagnostics) > «Найти контроллер заново» (Rescan). One controller at
-a time is supported. Input may be blocked in elevated or secure windows.
+“Puck detected” means the receiver is present. Check power and pairing,
+then right-click the tray icon and choose Diagnostics > Scan for controller.
+The app supports one controller at a time. Input may be blocked in
+elevated or secure windows.
 
-«Управление у Steam» (Steam has control) means Steam is still running.
-If clicks repeat, close other controller mapping apps. To pause input,
-choose «Пауза» (Pause). Choose «Включить» (Enable) to resume.
+If you see “Steam is in control”, exit Steam from its tray menu.
+If clicks repeat, close other controller mapping apps. Choose Pause
+to suspend input and Resume to turn it back on.
 
-Closing the window hides it. Choose «Выход» (Exit) from the tray before
+Closing the window hides it. Choose Exit from the tray menu before
 updating or uninstalling. Remove an installed copy in Windows Settings
-under Apps. For a portable copy, first turn off «Запускать при входе
-в Windows» (Start at sign-in), exit the app and delete its folder.
+under Apps. For a portable copy, first turn off “Start at sign-in”,
+exit the app and delete its folder.
 Preferences remain in HKCU\Software\PuckMouse. ViGEmBus is separate.
 
 07   LICENSES

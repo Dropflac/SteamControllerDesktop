@@ -19,6 +19,7 @@ typedef struct {
     bool tracking, haveLast, dragging, pressed[KEYS];
 } Counts;
 static Counts counts;
+static bool russian;
 static ULONGLONG started, duration, nextLog;
 static const char *reason = "close";
 static HFONT heading, body, number;
@@ -64,16 +65,20 @@ static void paint(HWND w) {
         ULONGLONG elapsed = GetTickCount64() - started;
         unsigned left = elapsed >= duration ? 0 : (unsigned)((duration - elapsed + 999) / 1000);
         wchar_t timer[48];
-        swprintf(timer, 48, L"Осталось %u с     Esc — выход", left);
-        text(dc,22,15,L"Проверка мыши",heading,ink);
+        swprintf(timer, 48, russian ? L"Осталось %u с     Esc — выход" : L"%u s left     Esc to exit", left);
+        text(dc,22,15,russian ? L"Проверка мыши" : L"Mouse test",heading,ink);
         text(dc,447,21,timer,body,accent);
-        text(dc,22,54,L"Подвигай курсор правым трекпадом. Нажми RT, затем LT.",body,ink);
-        text(dc,22,76,L"Удерживая RT, перетащи курсор по полю. Прокрути левый трекпад вверх и вниз.",body,ink);
+        text(dc,22,54,russian ? L"Подвигай курсор правым трекпадом. Нажми RT, затем LT."
+                              : L"Move the pointer with the right trackpad. Press RT, then LT.",body,ink);
+        text(dc,22,76,russian ? L"Удерживая RT, перетащи курсор по полю. Прокрути левый трекпад вверх и вниз."
+                              : L"Hold RT and drag inside the box. Scroll up and down with the left trackpad.",body,ink);
         RECT field = {22,108,WIDTH-22,298};
         SetDCBrushColor(dc, counts.pressed[L] ? RGB(22,67,69) : RGB(26,39,54));
         FillRect(dc, &field, GetStockObject(DC_BRUSH));
-        const wchar_t *hint = !counts.pressed[L] ? L"Здесь можно щёлкать и перетаскивать" :
-                              counts.dragging ? L"Отпусти RT внутри окна" : L"Левая кнопка нажата";
+        const wchar_t *hint;
+        if (!counts.pressed[L]) hint = russian ? L"Здесь можно щёлкать и перетаскивать" : L"Click and drag here";
+        else if (counts.dragging) hint = russian ? L"Отпусти RT внутри окна" : L"Release RT inside the window";
+        else hint = russian ? L"Левая кнопка нажата" : L"Left button pressed";
         SelectObject(dc, body);
         SetTextColor(dc,counts.pressed[L] ? accent : faint);
         DrawTextW(dc,hint,-1,&field,DT_CENTER|DT_VCENTER|DT_SINGLELINE);
@@ -84,15 +89,16 @@ static void paint(HWND w) {
             LineTo(dc,counts.last.x,counts.last.y);
             SelectObject(dc,oldPen);
         }
-        tile(dc,0,310,L"Движения",counts.moves,false);
-        tile(dc,1,310,L"Левая кнопка",counts.clicks[L],false);
-        tile(dc,2,310,L"Правая кнопка",counts.clicks[R],false);
-        tile(dc,3,310,L"Перетаскивания",counts.drags,false);
-        tile(dc,0,366,L"Прокрутка вверх",counts.up,false);
-        tile(dc,1,366,L"Прокрутка вниз",counts.down,false);
-        tile(dc,2,366,L"Средняя кнопка",counts.clicks[M],false);
-        tile(dc,3,366,L"Назад / вперёд",counts.clicks[X1],true);
-        text(dc,22,429,L"Учитывается ввод от всех устройств. Во время теста не трогай обычную мышь.",body,faint);
+        tile(dc,0,310,russian ? L"Движения" : L"Moves",counts.moves,false);
+        tile(dc,1,310,russian ? L"Левая кнопка" : L"Left clicks",counts.clicks[L],false);
+        tile(dc,2,310,russian ? L"Правая кнопка" : L"Right clicks",counts.clicks[R],false);
+        tile(dc,3,310,russian ? L"Перетаскивания" : L"Drags",counts.drags,false);
+        tile(dc,0,366,russian ? L"Прокрутка вверх" : L"Scroll up",counts.up,false);
+        tile(dc,1,366,russian ? L"Прокрутка вниз" : L"Scroll down",counts.down,false);
+        tile(dc,2,366,russian ? L"Средняя кнопка" : L"Middle clicks",counts.clicks[M],false);
+        tile(dc,3,366,russian ? L"Назад / вперёд" : L"Back / Forward",counts.clicks[X1],true);
+        text(dc,22,429,russian ? L"Учитывается ввод от всех устройств. Во время теста не трогай обычную мышь."
+                               : L"This test counts input from all devices. Leave your mouse untouched.",body,faint);
         BitBlt(target,0,0,WIDTH,HEIGHT,dc,0,0,SRCCOPY);
         SelectObject(dc,oldFont);
         SelectObject(dc,oldImage);
@@ -215,6 +221,7 @@ int main(int argc,char **argv) {
         fputs("Usage: MouseCheck.exe [1..120]\n",stderr);
         return 2;
     }
+    russian = PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_RUSSIAN;
     WNDCLASSW cls = {0};
     cls.hInstance = GetModuleHandleW(NULL);
     cls.lpfnWndProc = proc;
@@ -232,7 +239,8 @@ int main(int argc,char **argv) {
         return 1;
     }
     int width = rect.right - rect.left, height = rect.bottom - rect.top;
-    HWND w = CreateWindowExW(0,cls.lpszClassName,L"Steam Controller Desktop · Проверка мыши",style,
+    const wchar_t *title = russian ? L"Steam Controller Desktop · Проверка мыши" : L"Steam Controller Desktop · Mouse test";
+    HWND w = CreateWindowExW(0,cls.lpszClassName,title,style,
         work.left + (work.right-work.left-width)/2, work.top + (work.bottom-work.top-height)/2,
         width,height,NULL,NULL,cls.hInstance,NULL);
     if (!w) {

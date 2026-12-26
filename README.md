@@ -1,111 +1,137 @@
 <p align="center">
-  <img src="src/icon.svg" width="82" height="82" alt="">
+  <img src="src/icon.svg" width="72" alt="">
 </p>
 <h1 align="center">Steam Controller Desktop</h1>
-<p align="center"><b>English</b>　·　<a href="README.ru.md"><b>Русский</b></a></p>
-<p align="center">Control Windows from the couch with your 2026 Steam Controller.<br>
-Point with one thumb, scroll with the other, and press <kbd>X</kbd> to type.</p>
-<p align="center"><b><a href="https://github.com/Dropflac/SteamControllerDesktop/releases/download/v0.3.0/SteamControllerDesktop-0.3.0-Setup.exe">↓ Download installer</a></b>　·　<a href="https://github.com/Dropflac/SteamControllerDesktop/releases/download/v0.3.0/SteamControllerDesktop-0.3.0-win64.zip">Portable ZIP</a>　·　<a href="https://github.com/Dropflac/SteamControllerDesktop/releases/tag/v0.3.0">Release notes &amp; SHA-256</a></p>
+<p align="center">
+  <b>English</b>　·　<a href="README.ru.md">Русский</a><br><br>
+  Control Windows from the couch. Point with your right thumb, scroll with your left<br>
+  and press <kbd>X</kbd> to type in English or Russian.
+</p>
+<p align="center">
+  <a href="https://github.com/Dropflac/SteamControllerDesktop/releases/download/v0.3.1/SteamControllerDesktop-0.3.1-Setup.exe"><kbd>　↓　<b>Download installer</b>　</kbd></a>　
+  <a href="https://github.com/Dropflac/SteamControllerDesktop/releases/download/v0.3.1/SteamControllerDesktop-0.3.1-win64.zip"><kbd>　↓　<b>Portable ZIP</b>　</kbd></a>
+</p>
+<p align="center">
+  <b>Windows 11 x64</b> · Steam Controller (2026) · Puck receiver<br>
+  <a href="https://github.com/Dropflac/SteamControllerDesktop/releases/tag/v0.3.1">Release 0.3.1</a> · <a href="https://github.com/Dropflac/SteamControllerDesktop/releases/download/v0.3.1/SHA256SUMS.txt">SHA-256</a> · <a href="LICENSE">MIT</a>
+</p>
 
-**Windows 11 x64** · **Steam Controller (2026)** · **Puck receiver** · **MIT**
+## Get started
 
-## Your first minute
+<table>
+<tr>
+<td width="56%" align="center" valign="middle">
+  <a href="docs/screenshots/main-en.png"><img src="docs/screenshots/main-en.png" width="492" alt="Main window with battery level, connection status and Mouse and Xbox 360 modes"></a>
+</td>
+<td valign="middle">
+  <p><b>1　Install</b><br>Run Setup for your Windows account. Start at sign-in is selected by default. For the ZIP, extract the folder and run <code>SteamControllerDesktop.exe</code>.</p>
+  <p><b>2　Connect</b><br>Plug in Puck and turn on the paired controller. Click the tray icon by the clock to see the battery level and connection status.</p>
+  <p><b>3　Try the mouse</b><br>Choose <b>Steam → Exit</b>. Move the pointer with the right trackpad and click with <kbd>RT</kbd>. Mouse and keyboard need no extra driver.</p>
+</td>
+</tr>
+</table>
 
-1. **Install.** Run [Setup](https://github.com/Dropflac/SteamControllerDesktop/releases/download/v0.3.0/SteamControllerDesktop-0.3.0-Setup.exe) for your Windows account. Leave both startup and launch enabled to keep the app in the system tray. Prefer the [ZIP](https://github.com/Dropflac/SteamControllerDesktop/releases/download/v0.3.0/SteamControllerDesktop-0.3.0-win64.zip)? Extract it to a permanent folder and run `SteamControllerDesktop.exe`.
-2. **Connect.** Plug in Puck and turn on the paired controller. Click the arrow icon near the clock to see the connection and battery level. A dash means the app is waiting for a fresh reading.
-3. **Take control.** Choose **Steam → Exit**. Move your thumb on the right trackpad and press <kbd>RT</kbd> to click. Desktop controls need no extra driver.
+> [!IMPORTANT]
+> **While Steam is running, Steam Input controls the pointer and scrolling.** The app disconnects its virtual Xbox and can still show battery and connection updates. Exit Steam completely to return to mouse mode and use your trackpad settings.
 
-> [!TIP]
-> Starting Steam hands control back to Steam Input and disconnects the virtual Xbox. Connection and battery updates can still appear. Fully exiting Steam brings back mouse mode.
+**New in 0.3.1** · The app opens in Russian if your Windows display language is Russian. Otherwise, it opens in English. Both packages include [English](README_EN.txt) and [Russian](README_RU.txt) offline guides.
 
-The installer offers English and Russian. The app itself uses Russian labels, translated below. Both downloads include an [English guide](README_EN.txt) and a [Russian guide](README_RU.txt). The Windows binaries are unsigned. Download them from [Releases](https://github.com/Dropflac/SteamControllerDesktop/releases) and compare the SHA-256 checksums before running them.
+<details>
+<summary><b>Choose a different language for one session</b></summary>
+
+Right-click the tray icon and choose **Exit**. In the app folder, run one of these commands in PowerShell. The next normal launch follows Windows again.
+
+~~~powershell
+.\SteamControllerDesktop.exe --lang=en
+.\SteamControllerDesktop.exe --lang=ru
+~~~
+
+</details>
 
 ## Mouse and trackpads
 
-| Control | On the desktop |
-|:--|:--|
-| Right trackpad or right stick | Move the pointer |
-| <kbd>RT</kbd> · <kbd>A</kbd> · press right pad | Left-click |
-| <kbd>LT</kbd> · <kbd>B</kbd> | Right-click |
-| Hold <kbd>RT</kbd> and move | Drag |
-| Slide up or down on the left pad | Scroll. Flick to coast, touch again to stop |
-| Press left pad | Middle-click |
-| <kbd>LB</kbd> · <kbd>RB</kbd> | Back · Forward |
-| <kbd>X</kbd> | Open the on-screen keyboard |
+<table>
+<tr>
+<td width="56%" align="center" valign="middle">
+  <a href="docs/screenshots/settings-en.png"><img src="docs/screenshots/settings-en.png" width="492" alt="Settings with button mappings, speed controls, reverse scrolling, alerts and startup"></a>
+</td>
+<td valign="middle">
+  <p><b>Point and click</b><br>Move with the right pad or right stick. Tap <kbd>RT</kbd>, <kbd>A</kbd> or press the right pad to left-click. Hold <kbd>RT</kbd> to drag. Use <kbd>LT</kbd> or <kbd>B</kbd> for a right-click.</p>
+  <p><b>Browse</b><br>Flick the left pad to scroll and touch it again to stop. Press it to middle-click. Use <kbd>LB</kbd> and <kbd>RB</kbd> to go back and forward.</p>
+  <p><b>Try a slower pointer</b><br>In <b>Settings</b>, set these values for precise aiming and phone-style scrolling.</p>
+  <ul>
+    <li>Pointer speed · <b>40%</b></li>
+    <li>Scroll speed · <b>100%</b></li>
+    <li>Reverse scrolling · <b>On</b></li>
+  </ul>
+  <p>Swipe up to see the next part of the page. For a steady click, lift your thumb and tap <kbd>RT</kbd>.</p>
+</td>
+</tr>
+</table>
 
-**For a precise click**, aim, lift your thumb and tap <kbd>RT</kbd>. This keeps the pointer steady as you click.
-
-### Try a slower pointer and phone-style scrolling
-
-A new profile starts with both speeds at 100% and inertia on both pads. Click the tray icon and open **Настройки** (Settings) to try this profile.
-
-| Setting | Suggested value |
-|:--|:--|
-| Скорость курсора · Pointer speed | **40%** |
-| Скорость прокрутки · Scroll speed | **100%** |
-| Обратная прокрутка · Reverse scrolling | **On** — swipe up to see the next part of the page |
-| Трекпады → Правый трекпад как в SteamlessController | **On** — the pointer stops as soon as you lift your thumb |
-
-The last option includes its own click feedback. Turn it off to adjust right-pad inertia and click strength separately. Each pad has its own haptics switch when using Puck. You only need this app.
+A new profile starts with both speeds at 100% and inertia on both pads. For an immediate stop when you lift your thumb, turn on **Settings → Trackpads → SteamlessController-style right trackpad**. This mode has its own click feedback. Turn it off to adjust right-pad inertia and click strength separately. With Puck, you can toggle haptics for each pad independently.
 
 ## Type with the D-pad
 
-Click a text field, release the buttons and press <kbd>X</kbd>. The keyboard opens in English with **G** selected. Switching windows closes it.
+Click a text field, release the buttons and press <kbd>X</kbd>. The keyboard always opens in English with **G** selected, regardless of the app language. Switching windows closes the panel.
 
-| Control | With the keyboard open |
-|:--|:--|
-| D-pad · <kbd>A</kbd> | Move the highlight · type the selected key |
-| <kbd>X</kbd> · <kbd>Y</kbd> | Backspace · Space |
-| <kbd>RT</kbd> · <kbd>B</kbd> | Enter · close the panel |
-| <kbd>RB</kbd> | Switch English / Russian |
-| <kbd>LT</kbd> · <kbd>LB</kbd> | Shift for one character · toggle Caps Lock |
+[![On-screen keyboard with one selection and a guide to the controller buttons](docs/screenshots/keyboard-en.png)](docs/screenshots/keyboard-en.png)
 
-Try this in an empty Notepad window. Press **X → RB → A → RT → A → B** once each. You should get the Cyrillic letter **п** on two separate lines. Enter may send a message in a chat.
+| Control | Action | Control | Action |
+|:--|:--|:--|:--|
+| D-pad | Select a key | <kbd>A</kbd> | Type |
+| <kbd>X</kbd> | Backspace | <kbd>Y</kbd> | Space |
+| <kbd>RT</kbd> | Enter | <kbd>B</kbd> | Close |
+| <kbd>LT</kbd> | Shift for one character | <kbd>LB</kbd> | Toggle Caps Lock |
+| <kbd>RB</kbd> | Switch English / Russian | **Paste** | Insert clipboard text |
+
+**Try it in Notepad.** In a blank window, press **X → RB → A → RT → A → B** once each. You should see the Cyrillic letter **п** on two separate lines. Enter may send a message in a chat.
 
 ## Optional Xbox 360 mode
 
-Mouse and keyboard work without ViGEmBus. Xbox mode needs the separate [ViGEmBus driver](https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0). The [driver project has ended](https://docs.nefarius.at/projects/ViGEm/End-of-Life/). This app never installs or updates it.
+Xbox mode needs the separate [ViGEmBus driver](https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0). The [driver project has ended](https://docs.nefarius.at/projects/ViGEm/End-of-Life/). Steam Controller Desktop never installs or updates it.
 
-1. With Steam closed, choose **Xbox 360** or hold only the two upper rear buttons <kbd>L4</kbd> + <kbd>R4</kbd> for **1.2 seconds**, then release both.
+1. With Steam closed, choose **Xbox 360** or hold only the two upper rear buttons <kbd>L4</kbd> + <kbd>R4</kbd> for **1.2 seconds**. Release both.
 2. Press <kbd>Win</kbd> + <kbd>R</kbd>, run `joy.cpl` and check the Xbox controller in **Properties**. Start your XInput game.
-3. Hold <kbd>R5</kbd> for temporary mouse access. Release R5 and all buttons and triggers to resume play. To disconnect the virtual pad, choose **Мышь** (Mouse) or repeat the L4 + R4 shortcut.
+3. Hold <kbd>R5</kbd> for temporary mouse access. Release R5 and all buttons and triggers to resume play. To disconnect the virtual pad, choose **Mouse** or repeat the L4 + R4 shortcut.
 
-**Tested** with one controller through Puck on Windows 11 x64, including Windows mouse events, English and Russian text, Enter and Windows XInput. A game outside Steam, USB-C, Bluetooth and Nereid remain unverified. Game rumble and gyro input are unavailable. This project targets the 2026 model. It is independent of Valve.
+**Compatibility** · One active controller. Windows mouse events, English and Russian text, Enter and Windows XInput have been tested through Puck. A game outside Steam, USB-C, Bluetooth and Nereid remain unverified. Game rumble and gyro input are unavailable.
 
-## Help
+## Help and development
 
 <details>
 <summary><b>The receiver is visible but the pointer does not move</b></summary>
 
-- **Puck найден** means the receiver is present. Check controller power and pairing. Right-click the tray icon and choose **Диагностика → Найти контроллер заново** (Diagnostics → Rescan).
-- **Управление у Steam** means Steam still controls the device. Exit from the Steam tray menu. Close other remappers if clicks repeat.
-- **Включить** resumes a paused session. Secure dialogs and elevated windows can block simulated input.
+- **Puck detected** means the receiver is present. Check controller power and pairing. Right-click the tray icon and choose **Diagnostics → Scan for controller**.
+- **Steam is in control** means Steam is still running. Exit from the Steam tray menu. Close other remappers if clicks repeat.
+- Choose **Resume** after a pause. Secure dialogs and elevated windows can block simulated input.
 
 </details>
 
 <details>
 <summary><b>Battery, startup, updates and removal</b></summary>
 
-Hover over the tray icon to check battery charge. In **Настройки** (Settings), use **Уведомления о подключении и отключении** for connection alerts and **Запускать при входе в Windows** for startup. The installer selects startup by default. The portable ZIP leaves it up to you.
+Hover over the tray icon to check battery charge. A dash means the app is waiting for a fresh reading. Open **Settings** to change **Connection and disconnection alerts** or **Start at sign-in**. If you use the ZIP, you can enable startup here.
 
-Closing the window hides it. Choose **Выход** (Exit) before updating or uninstalling. Use Windows Settings → Apps to remove the installed version. For ZIP installs, disable startup, exit and delete the extracted folder. Preferences remain under `HKCU\Software\PuckMouse`. ViGEmBus is managed separately.
+Closing the window hides it. Choose **Exit** before updating or uninstalling. Use Windows Settings → Apps to remove the installed version. For ZIP installs, disable startup, exit and delete the extracted folder. Preferences remain under `HKCU\Software\PuckMouse`. ViGEmBus is managed separately.
 
 </details>
 
 <details>
-<summary><b>Check a download</b></summary>
+<summary><b>Verify a download</b></summary>
 
-In PowerShell, from the download folder, run the following for the installer. Compare the full result with [SHA256SUMS.txt](https://github.com/Dropflac/SteamControllerDesktop/releases/download/v0.3.0/SHA256SUMS.txt). For the ZIP, substitute its filename.
+The Windows binaries are unsigned. Download them from [Releases](https://github.com/Dropflac/SteamControllerDesktop/releases/tag/v0.3.1). Open PowerShell in your download folder and compare the full result with [SHA256SUMS.txt](https://github.com/Dropflac/SteamControllerDesktop/releases/download/v0.3.1/SHA256SUMS.txt). For the ZIP, substitute its filename.
 
 ~~~powershell
-(Get-FileHash .\SteamControllerDesktop-0.3.0-Setup.exe -Algorithm SHA256).Hash
+(Get-FileHash .\SteamControllerDesktop-0.3.1-Setup.exe -Algorithm SHA256).Hash
 ~~~
 
 </details>
 
-## Build from source
+<details>
+<summary><b>Build from source and run the offline tests</b></summary>
 
-On Windows, put Zig 0.14.1 on PATH. The following commands build the app and run the offline tests.
+On Windows, put Zig 0.14.1 on PATH, then run the following in PowerShell.
 
 ~~~powershell
 .\build.cmd
@@ -114,6 +140,8 @@ On Windows, put Zig 0.14.1 on PATH. The following commands build the app and run
 
 The main binary is `build\SteamControllerDesktop.exe`. To build Setup, compile `setup.iss` in Inno Setup 6.7.4 after the build. [Build notes](src/BUILD.txt) · [Hardware checklist](docs/DESKTOP_TESTS.md)
 
+</details>
+
 ## License and credits
 
-[MIT](LICENSE) · The direct right-pad profile is based on [SteamlessController v1.25](https://github.com/ddeverill/SteamlessController/tree/v1.25) by Dylan Deverill ([license](src/SteamlessController-LICENSE.txt)). Includes [ViGEmClient SDK headers](src/vendor/ViGEm/LICENSE.txt).
+An independent [MIT](LICENSE) project for the 2026 Steam Controller, unaffiliated with Valve. The direct right-pad profile is based on [SteamlessController v1.25](https://github.com/ddeverill/SteamlessController/tree/v1.25) by Dylan Deverill ([license](src/SteamlessController-LICENSE.txt)). Includes [ViGEmClient SDK headers](src/vendor/ViGEm/LICENSE.txt).

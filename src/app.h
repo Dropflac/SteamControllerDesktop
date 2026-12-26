@@ -7,7 +7,7 @@
 #include <windows.h>
 #include "gamepad.h"
 #include "keys.h"
-#define VERSION L"0.3.0"
+#define VERSION L"0.3.1"
 typedef enum { CLICK_NONE,CLICK_SOFT,CLICK_CLEAR,CLICK_STRONG,CLICK_SINGLE } ClickPulse;
 typedef enum {LOOKING,WAITING,ACTIVE,PAUSE,STEAM,LOCKED,NOACCESS,FEATURE_ERR,INPUT_ERR,PROBE_ERR} State;
 typedef struct {

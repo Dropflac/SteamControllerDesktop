@@ -7,13 +7,13 @@ static const wchar_t *key_caption(KeyView v,int code,wchar_t *buf) {
         case KEY_SHIFT:return L"LT    Shift";
         case KEY_CAPS:return L"Caps";
         case KEY_LANG:return v.ru?L"RU / EN":L"EN / RU";
-        case KEY_SPACE:return L"Y     Пробел";
-        case KEY_ERASE:return L"X   Стереть";
+        case KEY_SPACE:return tr(UI_KEY_SPACE);
+        case KEY_ERASE:return tr(UI_KEY_ERASE);
         case KEY_ENTER:return L"RT    Enter";
         case KEY_LEFT:return L"←";
         case KEY_RIGHT:return L"→";
-        case KEY_PASTE:return L"Вставить";
-        case KEY_POSITION:return v.top?L"Вниз ↓":L"Вверх ↑";
+        case KEY_PASTE:return tr(UI_PASTE);
+        case KEY_POSITION:return v.top?tr(UI_MOVE_DOWN):tr(UI_MOVE_UP);
         case KEY_TAB:return L"Tab";
         default:buf[0]=(wchar_t)code;buf[1]=0;return buf;
     }
@@ -44,8 +44,8 @@ static void draw_keyboard(HDC dc) {
             label(dc,key_caption(v,code,buf),font,hot?BG:INK,x,y+(hint?14:0),w,hint?49:68,DT_CENTER);
         }
     }
-    const wchar_t *names[]={L"Крестовина",L"A",L"X",L"Y",L"RT",L"RB",L"B"};
-    const wchar_t *actions[]={L"Выбор",L"Ввод",L"Стереть",L"Пробел",L"Enter",L"Язык",L"Закрыть"};
+    const wchar_t *names[]={tr(UI_DPAD),L"A",L"X",L"Y",L"RT",L"RB",L"B"};
+    const wchar_t *actions[]={tr(UI_SELECT),tr(UI_TYPE),tr(UI_ERASE),tr(UI_SPACE),L"Enter",tr(UI_LANGUAGE),tr(UI_CLOSE)};
     int x=28;
     for(int j=0;j<7;j++) {
         int width=j?44:132;
@@ -83,7 +83,7 @@ static bool create_keyboard(void) {
     WNDCLASSW wc={.hInstance=instance,.lpfnWndProc=keyboard_proc,.lpszClassName=L"SCD.Keyboard"};
     if(!RegisterClassW(&wc)) return false;
     keyboardWindow=CreateWindowExW(WS_EX_TOPMOST|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,
-        wc.lpszClassName,PRODUCT L" · Клавиатура",WS_POPUP,0,0,0,0,NULL,NULL,instance,NULL);
+        wc.lpszClassName,tr(UI_KEYBOARD_TITLE),WS_POPUP,0,0,0,0,NULL,NULL,instance,NULL);
     return keyboardWindow!=NULL;
 }
 static void update_keyboard(bool wasOpen) {

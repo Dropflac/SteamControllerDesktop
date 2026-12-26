@@ -8,6 +8,7 @@
 #include <string.h>
 
 #define PRODUCT L"Steam Controller Desktop"
+#include "ui_language.h"
 #define CLASS_NAME L"PuckMouse.Window.01"
 #define START_KEY L"Software\\Microsoft\\Windows\\CurrentVersion\\Run"
 #define PREF_KEY L"Software\\PuckMouse"
@@ -29,22 +30,22 @@ enum {ID_PAUSE=101,ID_SLOW,ID_FAST,ID_LESS,ID_MORE,ID_AUTO,ID_INVERT,
       ID_TICKS,ID_GLIDE,ID_SCROLL_GLIDE,ID_SCROLL_TICKS,
       ID_CLICK_SOFT,ID_CLICK_CLEAR,ID_CLICK_STRONG,ID_CLICK_SINGLE,ID_DIRECT,
       ID_SETTINGS,ID_BACK,ID_PADS,ID_NOTIFY,ID_CHARGE};
-typedef struct {int id,x,y,w,h;const wchar_t *label;} Control;
+typedef struct {int id,x,y,w,h;TextId label;} Control;
 static const Control controls[]={
-    {ID_PAUSE,364,24,106,36,L"Пауза"},
-    {ID_MOUSE,22,208,218,42,L"Мышь"},
-    {ID_XBOX,252,208,218,42,L"Xbox 360"},
-    {ID_SETTINGS,22,268,146,34,L"Настройки"},
-    {ID_HIDE,321,268,149,34,L"Скрыть в трей"},
-    {ID_BACK,16,16,100,36,L"Назад"},
-    {ID_PADS,340,16,136,36,L"Трекпады"},
-    {ID_SLOW,311,290,36,32,L"−"},{ID_FAST,420,290,36,32,L"+"},
-    {ID_LESS,311,330,36,32,L"−"},{ID_MORE,420,330,36,32,L"+"},
-    {ID_INVERT,28,377,436,30,L"Обратная прокрутка"},
-    {ID_NOTIFY,28,410,436,30,L"Уведомления о подключении и отключении"},
-    {ID_AUTO,28,443,436,30,L"Запускать при входе в Windows"},
-    {ID_COPY,16,503,253,37,L"Скопировать диагностику"},
-    {ID_EXIT,354,503,122,37,L"Выход"}
+    {ID_PAUSE,364,24,106,36,UI_PAUSE},
+    {ID_MOUSE,22,208,218,42,UI_MOUSE},
+    {ID_XBOX,252,208,218,42,UI_XBOX},
+    {ID_SETTINGS,22,268,146,34,UI_SETTINGS},
+    {ID_HIDE,321,268,149,34,UI_HIDE},
+    {ID_BACK,16,16,100,36,UI_BACK},
+    {ID_PADS,340,16,136,36,UI_PADS},
+    {ID_SLOW,311,290,36,32,UI_MINUS},{ID_FAST,420,290,36,32,UI_PLUS},
+    {ID_LESS,311,330,36,32,UI_MINUS},{ID_MORE,420,330,36,32,UI_PLUS},
+    {ID_INVERT,28,377,436,30,UI_REVERSE},
+    {ID_NOTIFY,28,410,436,30,UI_NOTIFY},
+    {ID_AUTO,28,443,436,30,UI_STARTUP},
+    {ID_COPY,16,503,253,37,UI_COPY},
+    {ID_EXIT,354,503,122,37,UI_EXIT}
 };
 static HWND win;
 static HINSTANCE instance;
@@ -61,11 +62,12 @@ static Prefs prefs;
 static Info view;
 static ULONGLONG copied;
 static wchar_t command[32768];
-static const wchar_t *stateText[]={
-    L"Ищу контроллер",L"Ожидание геймпада",L"Управление активно",L"Пауза",
-    L"Управление у Steam",L"Рабочий стол заблокирован",L"Нет доступа к HID",
-    L"Не удалось переключить режим",L"Windows отклонила ввод",L"Не удалось проверить Steam"
+static const TextId stateText[]={
+    UI_LOOKING,UI_WAITING,UI_ACTIVE,UI_PAUSE,
+    UI_STEAM,UI_LOCKED,UI_NO_ACCESS,
+    UI_MODE_ERROR,UI_INPUT_ERROR,UI_PROBE_ERROR
 };
+_Static_assert(ARRAYSIZE(stateText)==PROBE_ERR+1,"Missing controller status");
 static int px(int v) { return MulDiv(v,dpi,96); }
 static int clamp(int x) { return x<20?20:x>300?300:x; }
 static DWORD pref(const wchar_t *name,DWORD fallback) {
@@ -76,7 +78,7 @@ static void save_pref(const wchar_t *name,int val) {
     DWORD v=(DWORD)val;
     LSTATUS result=RegSetKeyValueW(HKEY_CURRENT_USER,PREF_KEY,name,REG_DWORD,&v,sizeof v);
     if(result!=ERROR_SUCCESS)
-        MessageBoxW(win,L"Настройка действует до выхода. Windows не смогла сохранить её.",PRODUCT,MB_ICONWARNING);
+        MessageBoxW(win,tr(UI_SAVE_FAILED),PRODUCT,MB_ICONWARNING);
 }
 static void load_prefs(void) {
     notifyEnabled=pref(L"LinkNotifications",1)!=0;
@@ -108,7 +110,7 @@ static void toggle_auto(void) {
             command,(DWORD)((wcslen(command)+1)*sizeof(*command)));
     }
     if(status==ERROR_SUCCESS) autostart=!autostart;
-    else MessageBoxW(win,L"Не удалось изменить автозапуск. Проверьте права и длину пути к программе.",PRODUCT,MB_ICONWARNING);
+    else MessageBoxW(win,tr(UI_AUTOSTART_FAILED),PRODUCT,MB_ICONWARNING);
 }
 static const wchar_t *transport(int pid) {
     switch(pid) {
@@ -121,70 +123,70 @@ static const wchar_t *transport(int pid) {
 }
 static const wchar_t *headline(Info i) {
     if(i.state==ACTIVE && i.busError) return i.busStep==BUS_FIND?
-        L"Мышь активна · нет ViGEmBus":L"Мышь активна · ошибка Xbox";
+        tr(UI_MISSING_BUS):tr(UI_XBOX_ERROR);
     if(i.state==ACTIVE && i.xbox) {
-        if(!i.xReady) return L"Подключаю Xbox 360";
-        if(i.tempMouse) return L"Xbox 360 · временная мышь";
-        return i.player?L"Xbox 360 · XInput подключён":L"Xbox 360 · отчёты отправляются";
+        if(!i.xReady) return tr(UI_CONNECTING_XBOX);
+        if(i.tempMouse) return tr(UI_TEMP_MOUSE);
+        return i.player?tr(UI_XINPUT_READY):tr(UI_SENDING);
     }
-    if(i.state==WAITING && i.puckChannels) return L"Puck найден";
-    if(i.state==ACTIVE && prefs.readOnly) return L"Резервный режим";
-    if(i.state==LOOKING && i.vendorCount) return L"Нет подходящего канала HID";
-    return stateText[i.state];
+    if(i.state==WAITING && i.puckChannels) return tr(UI_PUCK_FOUND);
+    if(i.state==ACTIVE && prefs.readOnly) return tr(UI_FALLBACK);
+    if(i.state==LOOKING && i.vendorCount) return tr(UI_NO_CHANNEL);
+    return tr(stateText[i.state]);
 }
 static void detail(wchar_t *buf,size_t len,Info i) {
-    const wchar_t *hint=L"Подключите Puck или геймпад к компьютеру.";
+    const wchar_t *hint=tr(UI_CONNECT_HINT);
     switch(i.state) {
         case ACTIVE:
             if(i.busError) {
-                if(i.busStep==BUS_FIND) hint=L"Нажмите «Xbox 360», чтобы открыть страницу драйвера.";
+                if(i.busStep==BUS_FIND) hint=tr(UI_BUS_HINT);
                 else {
-                    swprintf(buf,len,L"Этап %lu, ошибка %lu. Скопируйте диагностику.",i.busStep,i.busError);
+                    swprintf(buf,len,tr(UI_BUS_ERROR_HINT),i.busStep,i.busError);
                     return;
                 }
             } else if(i.xbox) {
-                if(!i.xReady) hint=L"Windows настраивает виртуальный контроллер…";
-                else if(i.tempMouse) hint=L"Отпустите R5, чтобы продолжить игру.";
-                else if(i.neutral) hint=L"Отпустите кнопки и курки для передачи ввода.";
+                if(!i.xReady) hint=tr(UI_XBOX_SETUP);
+                else if(i.tempMouse) hint=tr(UI_RELEASE_R5);
+                else if(i.neutral) hint=tr(UI_RELEASE_BUTTONS);
                 else if(i.player) {
-                    swprintf(buf,len,L"%ls   /   Игрок %d   /   Удерживайте R5 для мыши",transport(i.pid),i.player);
+                    swprintf(buf,len,tr(UI_PLAYER_HINT),transport(i.pid),i.player);
                     return;
-                } else hint=L"Проверьте геймпад в Windows через joy.cpl.";
-            } else if(prefs.readOnly) hint=L"Штатная мышь не отключена. Возможен двойной ввод.";
+                } else hint=tr(UI_CHECK_GAMEPAD);
+            } else if(prefs.readOnly) hint=tr(UI_DUPLICATE_INPUT);
             else if((i.pid==PUCK || i.pid==NEREID) && i.mi>=2) {
-                swprintf(buf,len,L"%ls   /   Канал %d   /   Двигайте пальцем по трекпаду",transport(i.pid),i.mi-1);
+                swprintf(buf,len,tr(UI_CHANNEL_HINT),transport(i.pid),i.mi-1);
                 return;
             } else {
-                swprintf(buf,len,L"%ls   /   Двигайте пальцем по правому трекпаду",transport(i.pid));
+                swprintf(buf,len,tr(UI_SWIPE_HINT),transport(i.pid));
                 return;
             }
             break;
-        case WAITING:hint=L"Включите геймпад. Жду сигнал от контроллера.";break;
-        case LOCKED:hint=L"После разблокировки управление возобновится.";break;
-        case STEAM:hint=L"Полностью выйдите из Steam для возврата управления.";break;
-        case PAUSE:hint=L"Нажмите «Включить», чтобы вернуть управление.";break;
-        case NOACCESS:hint=L"Закройте другие программы управления геймпадом.";break;
-        case FEATURE_ERR:hint=L"Резервный режим в трее доступен только для мыши.";break;
-        case INPUT_ERR:hint=L"Вернитесь в обычное окно рабочего стола.";break;
-        case PROBE_ERR:hint=L"Повторная проверка начнётся автоматически.";break;
-        case LOOKING:if(i.vendorCount) hint=L"Переподключите приёмник и проверьте диагностику.";break;
+        case WAITING:hint=tr(UI_WAIT_HINT);break;
+        case LOCKED:hint=tr(UI_LOCK_HINT);break;
+        case STEAM:hint=tr(UI_STEAM_HINT);break;
+        case PAUSE:hint=tr(UI_PAUSE_HINT);break;
+        case NOACCESS:hint=tr(UI_ACCESS_HINT);break;
+        case FEATURE_ERR:hint=tr(UI_FALLBACK_HINT);break;
+        case INPUT_ERR:hint=tr(UI_INPUT_HINT);break;
+        case PROBE_ERR:hint=tr(UI_RETRY_HINT);break;
+        case LOOKING:if(i.vendorCount) hint=tr(UI_RECONNECT_HINT);break;
     }
     swprintf(buf,len,L"%ls",hint);
 }
 static const wchar_t *charge_state(Info i) {
     switch(i.battery.state) {
-        case CHARGING:return L"Заряжается";
-        case CHARGED:return L"Зарядка завершена";
-        case ON_BATTERY:return i.battery.percent<=15?L"Низкий заряд":L"От батареи";
+        case CHARGING:return tr(UI_CHARGING);
+        case CHARGED:return tr(UI_CHARGED);
+        case ON_BATTERY:return i.battery.percent<=15?tr(UI_LOW):tr(UI_ON_BATTERY);
         default:
-            if(i.state==PAUSE || i.state==LOCKED) return L"Обновление на паузе";
-            return i.pid?L"Ожидаем данные":L"Нет данных";
+            if(i.state==PAUSE || i.state==LOCKED) return tr(UI_UPDATES_PAUSED);
+            return i.pid?tr(UI_WAITING_FOR_DATA):tr(UI_NO_DATA);
     }
 }
 static void charge_text(wchar_t *buf,size_t count,Info i) {
     if(i.battery.state)
-        swprintf(buf,count,L"Заряд геймпада %u%% · %ls",(unsigned)i.battery.percent,charge_state(i));
-    else swprintf(buf,count,L"Заряд геймпада · %ls",charge_state(i));
+        swprintf(buf,count,tr(UI_CHARGE_VALUE),(unsigned)i.battery.percent,charge_state(i));
+    else swprintf(buf,count,tr(UI_CHARGE_UNKNOWN),charge_state(i));
 }
 static void copy_report(void) {
     Info i=snapshot();
@@ -226,7 +228,7 @@ static void copy_report(void) {
         }
     }
     if(mem) GlobalFree(mem);
-    if(!copied) MessageBoxW(win,data,L"Диагностика Steam Controller Desktop",MB_OK);
+    if(!copied) MessageBoxW(win,data,tr(UI_REPORT_TITLE),MB_OK);
 }
 static HFONT make_font(int height,int weight) {
     return CreateFontW(-px(height),0,0,0,weight,FALSE,FALSE,FALSE,DEFAULT_CHARSET,
@@ -272,7 +274,7 @@ static void paint_xbox(HDC dc,PadReport pad) {
         label(dc,value,small,SOFT,x,274,218,24,DT_LEFT);
     }
     block(dc,43,302,447,1,0,LINE);
-    label(dc,L"Удерживайте R5 для мыши без отключения Xbox",medium,ACCENT,43,306,447,30,DT_LEFT);
+    label(dc,tr(UI_HOLD_R5),medium,ACCENT,43,306,447,30,DT_LEFT);
 }
 static COLORREF status_color(Info i) {
     if(i.state==ACTIVE && (i.busError || prefs.readOnly)) return ERROR_COLOR;
@@ -288,9 +290,9 @@ static void paint_charge(HDC dc) {
     wchar_t text[12]=L"—";
     if(valid) swprintf(text,ARRAYSIZE(text),L"%d%%",pct);
     block(dc,0,0,448,108,16,PANEL);
-    label(dc,L"Заряд геймпада",medium,INK,20,13,200,24,DT_LEFT);
+    label(dc,tr(UI_BATTERY),medium,INK,20,13,200,24,DT_LEFT);
     label(dc,charge_state(i),body,tint,213,13,215,24,DT_RIGHT);
-    label(dc,text,levelFont,valid?INK:SOFT,18,37,129,56,DT_LEFT);
+    label(dc,text,levelFont,valid?INK:SOFT,18,36,129,58,DT_LEFT);
     /* Each bar represents 5%. The last one is only partially filled. */
     for(int k=0;k<20;k++) {
         int x=148+14*k;
@@ -310,20 +312,20 @@ static void paint(HDC dc) {
         DrawIconEx(dc,px(20),px(19),icon,px(46),px(46),0,NULL,DI_NORMAL);
         label(dc,L"Steam Controller",title,INK,78,12,283,34,DT_LEFT);
         if(i.state==ACTIVE && !i.xbox && !i.busError && !prefs.readOnly)
-            swprintf(text,ARRAYSIZE(text),L"Подключён · %ls",transport(i.pid));
-        else if(i.state==WAITING && i.puckChannels) wcscpy(text,L"Puck найден · включите геймпад");
-        else if(i.state==LOOKING && !i.vendorCount) wcscpy(text,L"Подключите Puck или геймпад");
+            swprintf(text,ARRAYSIZE(text),tr(UI_CONNECTED),transport(i.pid));
+        else if(i.state==WAITING && i.puckChannels) wcscpy(text,tr(UI_PUCK_HINT));
+        else if(i.state==LOOKING && !i.vendorCount) wcscpy(text,tr(UI_NO_DEVICE));
         else swprintf(text,ARRAYSIZE(text),L"%ls",headline(i));
         COLORREF color=status_color(i);
         block(dc,79,53,8,8,4,color);
         label(dc,text,small,color,94,44,266,25,DT_LEFT);
         if(!i.xbox && !prefs.readOnly)
-            label(dc,L"X  ·  Клавиатура",small,SOFT,165,268,162,34,DT_CENTER);
+            label(dc,tr(UI_KEYBOARD_HINT),small,SOFT,165,268,162,34,DT_CENTER);
         return;
     }
-    label(dc,L"Настройки",sub,INK,125,16,207,36,DT_CENTER);
+    label(dc,tr(UI_SETTINGS),sub,INK,125,16,207,36,DT_CENTER);
     if(i.state==ACTIVE && !i.xbox && !i.busError && !prefs.readOnly)
-        wcscpy(text,L"Смена режима · удерживайте L4 + R4 в течение 1,2 с");
+        wcscpy(text,tr(UI_MODE_HINT));
     label(dc,text,small,SOFT,18,57,456,24,DT_CENTER);
     block(dc,16,88,460,175,13,PANEL);
     if(i.xbox && !i.tempMouse) {
@@ -332,10 +334,10 @@ static void paint(HDC dc) {
         paint_xbox(dc,i.pad);
         SetViewportOrgEx(dc,before.x,before.y,NULL);
     } else {
-        const wchar_t *keys[]={L"Правый трекпад или стик",L"RT, A, клик правым трекпадом",
-            L"LT или B",L"Левый трекпад",L"Клик левым трекпадом",L"LB / RB"};
-        const wchar_t *values[]={prefs.cfg.directRight?L"Курсор без инерции":L"Курсор",L"Левая кнопка",L"Правая кнопка",
-            L"Прокрутка",L"Средняя кнопка",L"Назад / вперёд"};
+        const wchar_t *keys[]={tr(UI_RIGHT_MOVE),tr(UI_LEFT_CLICK),
+            tr(UI_RIGHT_CLICK),tr(UI_LEFT_PAD),tr(UI_PRESS_LEFT_PAD),L"LB / RB"};
+        const wchar_t *values[]={prefs.cfg.directRight?tr(UI_DIRECT_POINTER):tr(UI_POINTER),tr(UI_LMB),tr(UI_RMB),
+            tr(UI_SCROLL),tr(UI_MMB),tr(UI_NAVIGATE)};
         bool lit[]={i.padR||i.stick,i.held&LMB,i.held&RMB,i.padL,i.held&MMB,i.held&(BACK_BTN|NEXT_BTN)};
         for(int j=0;j<6;j++) {
             int y=97+j*26;
@@ -347,7 +349,7 @@ static void paint(HDC dc) {
     block(dc,16,276,460,209,13,PANEL);
     for(int j=0;j<2;j++) {
         int value=j?prefs.cfg.scroll:prefs.cfg.speed, y=290+40*j;
-        label(dc,j?L"Скорость прокрутки":L"Скорость курсора",medium,INK,36,y,169,32,DT_LEFT);
+        label(dc,j?tr(UI_SCROLL_SPEED):tr(UI_POINTER_SPEED),medium,INK,36,y,169,32,DT_LEFT);
         block(dc,205,y+14,88,5,3,LINE);
         block(dc,205,y+14,88*value/300,5,3,ACCENT);
         swprintf(text,ARRAYSIZE(text),L"%d%%",value);
@@ -373,16 +375,16 @@ static void draw_control(const DRAWITEMSTRUCT *d) {
     FillRect(dc,&d->rcItem,bg); DeleteObject(bg);
     if(id==ID_AUTO || id==ID_INVERT || id==ID_NOTIFY) {
         bool on=id==ID_AUTO?autostart:id==ID_NOTIFY?notifyEnabled:prefs.cfg.reverse;
-        label(dc,c->label,body,down?ACCENT:INK,8,0,c->w-62,c->h,DT_LEFT);
+        label(dc,tr(c->label),body,down?ACCENT:INK,8,0,c->w-62,c->h,DT_LEFT);
         block(dc,c->w-42,5,40,21,11,on?ACCENT:RGB(71,88,107));
         block(dc,c->w-(on?21:39),8,15,15,8,on?BG:INK);
     } else {
-        const wchar_t *txt=c->label;
-        if(id==ID_BACK) txt=L"‹   Назад";
-        if(id==ID_PADS) txt=L"Трекпады  ▾";
-        if(id==ID_SETTINGS) txt=L"Настройки   ›";
-        if(id==ID_PAUSE && prefs.paused) txt=L"Включить";
-        if(id==ID_COPY && copied) txt=L"Скопировано";
+        const wchar_t *txt=tr(c->label);
+        if(id==ID_BACK) txt=tr(UI_BACK_BUTTON);
+        if(id==ID_PADS) txt=tr(UI_PADS_BUTTON);
+        if(id==ID_SETTINGS) txt=tr(UI_SETTINGS_BUTTON);
+        if(id==ID_PAUSE && prefs.paused) txt=tr(UI_RESUME);
+        if(id==ID_COPY && copied) txt=tr(UI_COPIED);
         bool primary=(id==ID_XBOX && view.xbox) || (id==ID_MOUSE && !view.xbox) ||
             (id==ID_PAUSE && prefs.paused);
         COLORREF fill=primary?(down?RGB(68,194,179):ACCENT):
@@ -443,7 +445,7 @@ static LRESULT CALLBACK notice_proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
             RECT r;GetClientRect(h,&r);
             HBRUSH bg=CreateSolidBrush(PANEL);FillRect(dc,&r,bg);DeleteObject(bg);
             DrawIconEx(dc,px(16),px(19),icon,px(40),px(40),0,NULL,DI_NORMAL);
-            label(dc,noticeUp?L"Геймпад подключён":L"Геймпад отключён",sub,
+            label(dc,noticeUp?tr(UI_LINK_UP):tr(UI_LINK_DOWN),sub,
                   noticeUp?ACCENT:ERROR_COLOR,70,10,274,31,DT_LEFT);
             label(dc,noticeDetail,small,SOFT,70,41,276,24,DT_LEFT);
             EndPaint(h,&ps);
@@ -457,7 +459,7 @@ static bool show_notice(bool up) {
         WNDCLASSW wc={.hInstance=instance,.lpfnWndProc=notice_proc,.lpszClassName=L"SCD.LinkNotice"};
         if(!RegisterClassW(&wc) && GetLastError()!=ERROR_CLASS_ALREADY_EXISTS) return false;
         notice=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE|WS_EX_TOPMOST|WS_EX_LAYERED|WS_EX_TRANSPARENT,
-            wc.lpszClassName,PRODUCT L" · Связь",WS_POPUP,0,0,0,0,NULL,NULL,instance,NULL);
+            wc.lpszClassName,tr(UI_NOTICE_TITLE),WS_POPUP,0,0,0,0,NULL,NULL,instance,NULL);
         if(!notice || !SetLayeredWindowAttributes(notice,0,250,LWA_ALPHA)) return false;
     }
     noticeUp=up;
@@ -533,17 +535,15 @@ static void action(int id) {
         case ID_MOUSE: select_mode(false);return;
         case ID_XBOX:
             if(prefs.readOnly) {
-                MessageBoxW(win,L"Сначала отключите резервный режим в меню диагностики в трее.",
+                MessageBoxW(win,tr(UI_DISABLE_FALLBACK),
                     L"Xbox 360",MB_ICONINFORMATION);return;
             }
             if(!bus_present()) {
-                if(MessageBoxW(win,L"Для режима Xbox 360 нужен драйвер ViGEmBus.\n"
-                    L"Поддержка проекта прекращена. Последний установщик 1.22.0 не содержит автообновлятора.\n\n"
-                    L"Открыть официальную страницу выпуска в браузере? После установки нажмите «Xbox 360» ещё раз.",
-                    L"ViGEmBus не найден",MB_YESNO|MB_ICONINFORMATION|MB_DEFBUTTON2)==IDYES) {
+                if(MessageBoxW(win,tr(UI_DRIVER_PROMPT),
+                    tr(UI_DRIVER_TITLE),MB_YESNO|MB_ICONINFORMATION|MB_DEFBUTTON2)==IDYES) {
                     if((INT_PTR)ShellExecuteW(win,L"open",
                         L"https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0",NULL,NULL,SW_SHOWNORMAL)<=32)
-                        MessageBoxW(win,L"Не удалось открыть браузер. Ссылка есть в README_RU.txt.",PRODUCT,MB_ICONWARNING);
+                        MessageBoxW(win,tr(UI_BROWSER_ERROR),PRODUCT,MB_ICONWARNING);
                 }
                 return;
             }
@@ -588,7 +588,7 @@ static void action(int id) {
             break;
         case ID_PAUSE:
             prefs.paused=!prefs.paused; reopen=true;
-            SetWindowTextW(GetDlgItem(win,ID_PAUSE),prefs.paused?L"Включить":L"Пауза");
+            SetWindowTextW(GetDlgItem(win,ID_PAUSE),prefs.paused?tr(UI_RESUME):tr(UI_PAUSE));
             break;
         case ID_INVERT:
             prefs.cfg.reverse=!prefs.cfg.reverse;
@@ -609,10 +609,8 @@ static void action(int id) {
             break;
         case ID_PASSIVE:
             if(!prefs.readOnly && MessageBoxW(win,
-                L"Включить управление без команд геймпаду до выхода из программы?\n\n"
-                L"Используйте этот режим, только если штатная мышь не работает. "
-                L"Иначе клики и движения могут дублироваться.",
-                L"Резервный режим",MB_YESNO|MB_ICONWARNING|MB_DEFBUTTON2)!=IDYES) return;
+                tr(UI_FALLBACK_PROMPT),
+                tr(UI_FALLBACK),MB_YESNO|MB_ICONWARNING|MB_DEFBUTTON2)!=IDYES) return;
             prefs.readOnly=!prefs.readOnly; reopen=true;
             break;
         default: return;
@@ -624,24 +622,24 @@ static void action(int id) {
 static HMENU pad_menu(void) {
     HMENU menu=CreatePopupMenu();
     if(!menu) return NULL;
-    AppendMenuW(menu,MF_STRING|(prefs.cfg.directRight?MF_CHECKED:0),ID_DIRECT,L"Правый трекпад как в SteamlessController");
-    AppendMenuW(menu,MF_STRING|(!prefs.noTicks?MF_CHECKED:0),ID_TICKS,L"Отклик правого трекпада через Puck");
+    AppendMenuW(menu,MF_STRING|(prefs.cfg.directRight?MF_CHECKED:0),ID_DIRECT,tr(UI_DIRECT_RIGHT));
+    AppendMenuW(menu,MF_STRING|(!prefs.noTicks?MF_CHECKED:0),ID_TICKS,tr(UI_RIGHT_TICKS));
     HMENU clicks=CreatePopupMenu();
     if(clicks) {
-        AppendMenuW(clicks,MF_STRING,ID_CLICK_SOFT,L"Мягкий");
-        AppendMenuW(clicks,MF_STRING,ID_CLICK_CLEAR,L"Отчётливый");
-        AppendMenuW(clicks,MF_STRING,ID_CLICK_STRONG,L"Сильный");
-        AppendMenuW(clicks,MF_STRING,ID_CLICK_SINGLE,L"Одиночный (только нажатие)");
+        AppendMenuW(clicks,MF_STRING,ID_CLICK_SOFT,tr(UI_SOFT));
+        AppendMenuW(clicks,MF_STRING,ID_CLICK_CLEAR,tr(UI_CLEAR));
+        AppendMenuW(clicks,MF_STRING,ID_CLICK_STRONG,tr(UI_STRONG));
+        AppendMenuW(clicks,MF_STRING,ID_CLICK_SINGLE,tr(UI_SINGLE));
         CheckMenuRadioItem(clicks,ID_CLICK_SOFT,ID_CLICK_SINGLE,
                            ID_CLICK_SOFT+prefs.pressPulse-CLICK_SOFT,MF_BYCOMMAND);
         if(!AppendMenuW(menu,MF_POPUP|((prefs.noTicks || prefs.cfg.directRight)?MF_GRAYED:0),
-                        (UINT_PTR)clicks,L"Щелчок правого трекпада")) DestroyMenu(clicks);
+                        (UINT_PTR)clicks,tr(UI_CLICK))) DestroyMenu(clicks);
     }
-    AppendMenuW(menu,MF_STRING|(!prefs.noScrollTicks?MF_CHECKED:0),ID_SCROLL_TICKS,L"Отклик левого трекпада при прокрутке");
-    AppendMenuW(menu,MF_STRING|(prefs.cfg.directRight?MF_GRAYED:!prefs.cfg.noGlide?MF_CHECKED:0),ID_GLIDE,L"Инерция правого трекпада");
-    AppendMenuW(menu,MF_STRING|(!prefs.cfg.noScrollGlide?MF_CHECKED:0),ID_SCROLL_GLIDE,L"Инерция прокрутки левого трекпада");
+    AppendMenuW(menu,MF_STRING|(!prefs.noScrollTicks?MF_CHECKED:0),ID_SCROLL_TICKS,tr(UI_LEFT_TICKS));
+    AppendMenuW(menu,MF_STRING|(prefs.cfg.directRight?MF_GRAYED:!prefs.cfg.noGlide?MF_CHECKED:0),ID_GLIDE,tr(UI_RIGHT_GLIDE));
+    AppendMenuW(menu,MF_STRING|(!prefs.cfg.noScrollGlide?MF_CHECKED:0),ID_SCROLL_GLIDE,tr(UI_LEFT_GLIDE));
     AppendMenuW(menu,MF_SEPARATOR,0,NULL);
-    AppendMenuW(menu,MF_STRING,ID_RESET,L"Сбросить скорость и прокрутку");
+    AppendMenuW(menu,MF_STRING,ID_RESET,tr(UI_RESET));
     return menu;
 }
 static void popup(bool pads) {
@@ -654,26 +652,26 @@ static void popup(bool pads) {
     } else {
         GetCursorPos(&point);
         wchar_t text[80];charge_text(text,ARRAYSIZE(text),view);
-        AppendMenuW(menu,MF_STRING,ID_SHOW,L"Открыть " PRODUCT);
+        AppendMenuW(menu,MF_STRING,ID_SHOW,tr(UI_OPEN));
         SetMenuDefaultItem(menu,ID_SHOW,FALSE);
         AppendMenuW(menu,MF_STRING|MF_GRAYED,0,text);
         AppendMenuW(menu,MF_SEPARATOR,0,NULL);
-        AppendMenuW(menu,MF_STRING|(!view.xbox?MF_CHECKED:0),ID_MOUSE,L"Мышь");
+        AppendMenuW(menu,MF_STRING|(!view.xbox?MF_CHECKED:0),ID_MOUSE,tr(UI_MOUSE));
         AppendMenuW(menu,MF_STRING|(view.xbox?MF_CHECKED:0),ID_XBOX,L"Xbox 360");
-        AppendMenuW(menu,MF_STRING,ID_PAUSE,prefs.paused?L"Включить":L"Пауза");
+        AppendMenuW(menu,MF_STRING,ID_PAUSE,prefs.paused?tr(UI_RESUME):tr(UI_PAUSE));
         AppendMenuW(menu,MF_SEPARATOR,0,NULL);
-        AppendMenuW(menu,MF_STRING,ID_SETTINGS,L"Настройки");
+        AppendMenuW(menu,MF_STRING,ID_SETTINGS,tr(UI_SETTINGS));
         HMENU options=pad_menu();
-        if(options && !AppendMenuW(menu,MF_POPUP,(UINT_PTR)options,L"Трекпады")) DestroyMenu(options);
+        if(options && !AppendMenuW(menu,MF_POPUP,(UINT_PTR)options,tr(UI_PADS))) DestroyMenu(options);
         HMENU tools=CreatePopupMenu();
         if(tools) {
-            AppendMenuW(tools,MF_STRING,ID_RETRY,L"Найти контроллер заново");
-            AppendMenuW(tools,MF_STRING,ID_COPY,L"Скопировать диагностику");
-            AppendMenuW(tools,MF_STRING|(prefs.readOnly?MF_CHECKED:0),ID_PASSIVE,L"Резервный режим");
-            if(!AppendMenuW(menu,MF_POPUP,(UINT_PTR)tools,L"Диагностика")) DestroyMenu(tools);
+            AppendMenuW(tools,MF_STRING,ID_RETRY,tr(UI_RETRY));
+            AppendMenuW(tools,MF_STRING,ID_COPY,tr(UI_COPY));
+            AppendMenuW(tools,MF_STRING|(prefs.readOnly?MF_CHECKED:0),ID_PASSIVE,tr(UI_FALLBACK));
+            if(!AppendMenuW(menu,MF_POPUP,(UINT_PTR)tools,tr(UI_DIAGNOSTICS))) DestroyMenu(tools);
         }
         AppendMenuW(menu,MF_SEPARATOR,0,NULL);
-        AppendMenuW(menu,MF_STRING,ID_EXIT,L"Выход");
+        AppendMenuW(menu,MF_STRING,ID_EXIT,tr(UI_EXIT));
     }
     SetForegroundWindow(win);
     int id=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_RIGHTBUTTON,point.x,point.y,0,win,NULL);
@@ -689,10 +687,10 @@ static LRESULT CALLBACK window_proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
             for(unsigned j=0;j<ARRAYSIZE(controls);j++) {
                 const Control *c=&controls[j];
                 DWORD style=WS_CHILD|WS_TABSTOP|BS_OWNERDRAW|(advanced(c->id)?0:WS_VISIBLE);
-                if(!CreateWindowExW(0,L"BUTTON",c->label,style,
+                if(!CreateWindowExW(0,L"BUTTON",tr(c->label),style,
                     px(c->x),px(c->y),px(c->w),px(c->h),h,(HMENU)(INT_PTR)c->id,instance,NULL)) return -1;
             }
-            if(!CreateWindowExW(0,L"STATIC",L"Заряд геймпада",WS_CHILD|WS_VISIBLE|SS_OWNERDRAW,
+            if(!CreateWindowExW(0,L"STATIC",tr(UI_BATTERY),WS_CHILD|WS_VISIBLE|SS_OWNERDRAW,
                 px(22),px(82),px(448),px(108),h,(HMENU)(INT_PTR)ID_CHARGE,instance,NULL)) return -1;
             return 0;
         case WM_ERASEBKGND:return 1;
@@ -741,7 +739,13 @@ static LRESULT CALLBACK window_proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
     return DefWindowProcW(h,msg,wp,lp);
 }
 int WINAPI wWinMain(HINSTANCE app,HINSTANCE prev,LPWSTR args,int showCmd) {
-    (void)prev;(void)showCmd;
+    (void)prev;(void)args;(void)showCmd;
+    int argc=0;
+    wchar_t **argv=CommandLineToArgvW(GetCommandLineW(),&argc);
+    LaunchOptions options=launch_options(GetUserDefaultUILanguage(),argv?argc:0,argv);
+    if(argv) LocalFree(argv);
+    uiLanguage=options.language;
+    checkLink=options.checkLink;
     HANDLE mutex=CreateMutexW(NULL,FALSE,L"Local\\PuckMouse.Desktop.01");
     if(!mutex) return 1;
     if(GetLastError()==ERROR_ALREADY_EXISTS) {
@@ -751,13 +755,12 @@ int WINAPI wWinMain(HINSTANCE app,HINSTANCE prev,LPWSTR args,int showCmd) {
             GetWindowTextW(h,name,ARRAYSIZE(name));
             PostMessageW(h,SHOWME,0,0);
             if(!wcsstr(name,VERSION))
-                MessageBoxW(NULL,L"Закройте предыдущую версию через «Выход» и снова запустите новую.",
+                MessageBoxW(NULL,tr(UI_PREVIOUS_VERSION),
                     PRODUCT,MB_ICONINFORMATION);
         }
         CloseHandle(mutex);return 0;
     }
     instance=app;load_prefs();
-    checkLink=!_wcsicmp(args,L"--check-link");
     HDC screen=GetDC(NULL);
     dpi=GetDeviceCaps(screen,LOGPIXELSY);
     ReleaseDC(NULL,screen);
@@ -789,7 +792,7 @@ int WINAPI wWinMain(HINSTANCE app,HINSTANCE prev,LPWSTR args,int showCmd) {
         work.left+(work.right-work.left-w)/2,work.top+(work.bottom-work.top-h)/2,
         w,h,NULL,NULL,app,NULL);
     if(!win || !create_keyboard() || !start_reader(prefs)) {
-        MessageBoxW(NULL,L"Не удалось запустить Steam Controller Desktop.",PRODUCT,MB_ICONERROR);
+        MessageBoxW(NULL,tr(UI_START_FAILED),PRODUCT,MB_ICONERROR);
         return 2;
     }
     BOOL dark=TRUE; DwmSetWindowAttribute(win,20,&dark,sizeof dark);
@@ -797,7 +800,7 @@ int WINAPI wWinMain(HINSTANCE app,HINSTANCE prev,LPWSTR args,int showCmd) {
     tray.cbSize=sizeof tray;tray.hWnd=win;tray.uID=1;tray.uFlags=NIF_ICON|NIF_TIP|NIF_MESSAGE;
     tray.uCallbackMessage=TRAY;tray.hIcon=smallIcon;
     set_tray();SetTimer(win,1,80,NULL);
-    if(!inTray || !_wcsicmp(args,L"--show") || checkLink) show();
+    if(!inTray || options.show || checkLink) show();
     MSG msg;
     while(GetMessageW(&msg,NULL,0,0)>0) {
         if(msg.message==WM_KEYDOWN && msg.wParam==VK_RETURN && IsChild(win,msg.hwnd)) {

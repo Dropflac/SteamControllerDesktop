@@ -1,6 +1,6 @@
-﻿#define AppName "Steam Controller Desktop"
+#define AppName "Steam Controller Desktop"
 #define AppExe "SteamControllerDesktop.exe"
-#define AppVersion "0.3.0"
+#define AppVersion "0.3.1"
 [Setup]
 AppId={{AA823077-008B-4342-8699-1418590C78BF}
 AppName={#AppName}
@@ -27,8 +27,8 @@ DisableReadyPage=yes
 CloseApplications=no
 RestartApplications=no
 [Languages]
-Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
 Name: "en"; MessagesFile: "compiler:Default.isl"
+Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
 [CustomMessages]
 ru.AutoStart=Запускать в трее при входе в Windows
 en.AutoStart=Start in the system tray when I sign in to Windows

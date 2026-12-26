@@ -1,4 +1,4 @@
-Steam Controller Desktop 0.3.0 — build from this directory
+Steam Controller Desktop 0.3.1 — build from this directory
 
 On Windows, run build.cmd from the repository root with Zig 0.14.1 on PATH.
 Then run .\tests\run-windows.ps1 in PowerShell for the mock reader and XBus
