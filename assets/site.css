@@ -45,6 +45,10 @@ p{color:var(--muted)}
 .zip:hover{border-color:var(--mint);transform:translateY(-2px)}
 .tiny{color:#9aaabe;font-size:13px;line-height:1.7}
 .tiny a{margin-left:4px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#536477}
+.watch{display:flex;align-items:center;width:fit-content;gap:11px;min-height:44px;margin-top:12px;font-weight:600;color:#deebf5}
+.watch svg{color:var(--mint);transition:transform .18s}
+.watch:hover svg{transform:scale(1.09)}
+.watch span{font-size:13px;font-weight:500;letter-spacing:.03em;color:#b4c6d9;border:1px solid #314154;border-radius:6px;padding:1px 7px}
 .demo{position:relative;isolation:isolate;margin:0 -4% 0 0}
 .drawing{position:relative;padding:4% 0}
 .drawing:before,.drawing:after{content:"";position:absolute;inset:-38% -26%;z-index:-1;pointer-events:none}
@@ -112,6 +116,15 @@ dialog img{max-height:84dvh;max-width:94vw;border-radius:16px}
 dialog::backdrop{background:#03080ee8}
 dialog button{position:fixed;right:12px;top:10px;display:grid;place-items:center;background:#243244;border:1px solid #364759;width:42px;height:42px;border-radius:50%;z-index:1}
 body:has(dialog[open]){overflow:hidden}
+#film{width:min(94vw,1320px,calc((94dvh - 116px)*16/9));max-width:94vw;max-height:96dvh;background:#101a27;border-radius:18px;box-shadow:0 12px 70px #000b;overflow:hidden}
+#film video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#080f18}
+.film-bar{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 18px;font-size:15px;min-height:52px;color:#b7c8db}
+.film-bar b{color:var(--white)}
+.film-bar a{color:var(--mint);padding:6px 0;font-weight:600}
+.film-bar a:hover{text-decoration:underline}
+.film-bar button{position:static;width:36px;height:36px;flex-shrink:0}
+@media(max-width:780px){.watch{margin:8px auto 0}}
+@media(max-width:520px),(max-height:440px){.film-bar{padding:6px 10px;font-size:12px;min-height:40px}.film-bar button{width:30px;height:30px}#film{width:min(96vw,calc((96dvh - 88px)*16/9));border-radius:12px}}
 @media(max-width:1090px){
  .wrap{width:91%}.actions a{padding:0 16px;font-size:15px;height:52px}.tools{gap:16px}nav{gap:18px}
  .intro p{font-size:17px}#hint{bottom:-12%;font-size:13px}.compat{gap:4%}
