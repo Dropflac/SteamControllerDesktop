@@ -4,8 +4,9 @@
 <h1 align="center">Steam Controller Desktop</h1>
 <p align="center">
   <b>English</b>　·　<a href="README.ru.md">Русский</a><br><br>
-  Control Windows from the couch. Point with your right thumb, scroll with your left<br>
-  and press <kbd>X</kbd> to type in English or Russian.
+  <b>Use your Steam Controller on Windows with Steam closed.</b><br>
+  Point with your right thumb, scroll with your left and press <kbd>X</kbd> to type.<br>
+  Mouse and keyboard work without an extra driver.
 </p>
 <p align="center">
   <a href="https://github.com/Dropflac/SteamControllerDesktop/releases/download/v0.4.0/SteamControllerDesktop-0.4.0-Setup.exe"><kbd>　↓　<b>Download installer</b>　</kbd></a>　
@@ -14,6 +15,10 @@
 <p align="center">
   <b>Windows 11 x64</b> · Steam Controller (2026) · Puck receiver<br>
   <a href="https://github.com/Dropflac/SteamControllerDesktop/releases/tag/v0.4.0">Release 0.4.0</a> · <a href="https://github.com/Dropflac/SteamControllerDesktop/releases/download/v0.4.0/SHA256SUMS.txt">SHA-256</a> · <a href="LICENSE">MIT</a>
+</p>
+
+<p align="center">
+  <a href="docs/screenshots/keyboard-en.png">See the keyboard</a> · <a href="docs/screenshots/quick-en.png">Explore the quick menu</a> · <a href="https://github.com/Dropflac/SteamControllerDesktop/issues/new?template=trackpads-en.md">Share trackpad feedback</a>
 </p>
 
 ## Get started
@@ -33,6 +38,8 @@
 
 > [!IMPORTANT]
 > **While Steam is running, Steam Input controls the pointer and scrolling.** The app disconnects its virtual Xbox and can still show battery and connection updates. Exit Steam completely to return to mouse mode and use your trackpad settings.
+
+**Try it on this page.** Flick the left pad to scroll, then touch it to stop. Move the pointer over a link with the right pad and press <kbd>RT</kbd>. [How did that feel?](https://github.com/Dropflac/SteamControllerDesktop/issues/new?template=trackpads-en.md)
 
 **New in 0.4.0** · Hold <kbd>L5</kbd> to open the quick menu. See battery level at a glance in the system tray. The app checks GitHub for updates daily. You can turn this off in Settings.
 

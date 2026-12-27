@@ -4,8 +4,9 @@
 <h1 align="center">Steam Controller Desktop</h1>
 <p align="center">
   <a href="README.md">English</a>　·　<b>Русский</b><br><br>
-  Управляйте Windows с дивана. Правый трекпад двигает курсор, левый листает страницы,<br>
-  а <kbd>X</kbd> открывает клавиатуру для ввода на русском и английском.
+  <b>Управляйте Windows со Steam Controller, даже когда Steam закрыт.</b><br>
+  Правый трекпад двигает курсор, левый листает страницы, <kbd>X</kbd> открывает клавиатуру.<br>
+  Мышь и клавиатура работают без дополнительных драйверов.
 </p>
 <p align="center">
   <a href="https://github.com/Dropflac/SteamControllerDesktop/releases/download/v0.4.0/SteamControllerDesktop-0.4.0-Setup.exe"><kbd>　↓　<b>Скачать установщик</b>　</kbd></a>　
@@ -14,6 +15,10 @@
 <p align="center">
   <b>Windows 11 x64</b> · Steam Controller (2026) · Приёмник Puck<br>
   <a href="https://github.com/Dropflac/SteamControllerDesktop/releases/tag/v0.4.0">Выпуск 0.4.0</a> · <a href="https://github.com/Dropflac/SteamControllerDesktop/releases/download/v0.4.0/SHA256SUMS.txt">SHA-256</a> · <a href="LICENSE">MIT</a>
+</p>
+
+<p align="center">
+  <a href="docs/screenshots/keyboard-ru.png">Клавиатура</a> · <a href="docs/screenshots/quick-ru.png">Быстрое меню</a> · <a href="https://github.com/Dropflac/SteamControllerDesktop/issues/new?template=trackpads-ru.md">Оставить отзыв о трекпадах</a>
 </p>
 
 ## Быстрый старт
@@ -33,6 +38,8 @@
 
 > [!IMPORTANT]
 > **Пока Steam запущен, за курсор и прокрутку отвечает Steam Input.** Программа отключает виртуальный Xbox и по возможности продолжает показывать заряд и состояние связи. Полностью выйдите из Steam, чтобы вернуть режим мыши и выбранные настройки трекпадов.
+
+**Попробуйте прямо на этой странице.** Смахните левым пальцем и остановите прокрутку повторным касанием. Правым трекпадом наведите курсор на ссылку и нажмите <kbd>RT</kbd>. [Как ощущения?](https://github.com/Dropflac/SteamControllerDesktop/issues/new?template=trackpads-ru.md)
 
 **Новое в 0.4.0** · Удерживайте <kbd>L5</kbd> для быстрого меню. Заряд теперь виден прямо в трее. Программа проверяет обновления на GitHub раз в день, эту проверку можно отключить в настройках.
 
