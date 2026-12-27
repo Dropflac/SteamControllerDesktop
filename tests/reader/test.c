@@ -64,6 +64,18 @@ DWORD bus_tick(Xbox *b,PadReport v,ULONGLONG t) {
 static uintptr_t testFocus=5;
 static int typed[32],nTyped;
 static uintptr_t keyboard_target(void){return testFocus;}
+static bool menuVisible;
+static int quickSent;
+static QuickAction lastQuick;
+static bool presented(QuickView v,ULONGLONG now){
+    (void)now;
+    return menuVisible==v.open;
+}
+static bool record_quick(QuickAction a){
+    lastQuick=a;quickSent++;
+    return true;
+}
+#define send_quick(reader,action) record_quick(action)
 static bool record_keys(KeyOutput keys){
     if(keys.code){assert(nTyped<32);typed[nTyped++]=keys.code;}
     return true;
@@ -131,6 +143,107 @@ static void sample_input(Reader *r,int id,int now,unsigned int b,int x,int y,int
 }
 static void input(Reader *r,int id,int now,unsigned int b,int x,int y){
     sample_input(r,id,now,b,x,y,0,0);
+}
+static void quick_release(void){
+    for(int test=0;test<3;test++) {
+        Reader r={0};r.frequency=1;r.count=3;r.owner.slot=-1;
+        Slot *s=&r.slot[2];
+        s->handle=33;s->feature=64;s->pid=PUCK;
+        int start=nSent,q=quickSent;
+        input(&r,2,10,0,0,0);
+        input(&r,2,60,0,0,0);
+        for(int ms=100;ms<=700;ms+=100) input(&r,2,ms,REAR_L5,0,0);
+        assert(r.info.quick.open);
+        menuVisible=true;
+        input(&r,2,750,1u<<10,0,0);
+        input(&r,2,800,test==2?1u<<11:1u<<12,0,0);
+        input(&r,2,850,0,0,0);
+        int held=test?1:2; /* B to close, or A on switch/capture */
+        input(&r,2,900,held,0,0);
+        assert(!r.info.quick.open);
+        if(test==2) {
+            assert(r.quick.capturing && quickSent==q);
+            input(&r,2,940,held,0,0);
+            assert(quickSent==q);
+            menuVisible=false;
+            input(&r,2,960,held,0,0);
+            input(&r,2,1020,held,0,0);
+        }
+        assert(!r.quick.capturing && quickSent==q+(test!=0));
+        if(test) assert(lastQuick==(test==1?QUICK_SWITCH:QUICK_CAPTURE));
+        input(&r,2,1050,held,0,0);
+        sample_input(&r,2,1100,held,0,0,32767,0);
+        input(&r,2,1120,held|3,0,0);
+        input(&r,2,1150,2,0,0);
+        input(&r,2,1200,0,0,0);
+        assert(nSent==start && !r.buttons && !r.waitMenuRelease);
+        input(&r,2,1210,1,0,0);
+        input(&r,2,1220,0,0,0);
+        assert(nSent==start+2 && !r.buttons);
+        release_owner(&r);
+    }
+    puts("PASS: B, Alt+Tab and capture wait for button and trigger release before mouse input (simulated).");
+}
+static void quick_menu(void){
+    Reader r={0};r.frequency=1;r.count=3;r.owner.slot=-1;
+    Slot *s=&r.slot[2];
+    s->handle=33;s->feature=64;s->pid=PUCK;s->tick.hEvent=99;
+    int start=nSent,k=nTyped,t=tickWrites;
+    expectedTick=RIGHT_CLICK;
+    input(&r,2,10,0,0,0);
+    input(&r,2,60,0,0,0);
+    for(int ms=100;ms<=700;ms+=100) input(&r,2,ms,REAR_L5,0,0);
+    assert(r.info.quick.open && r.info.quick.index==4 && tickWrites==t+1);
+    input(&r,2,720,1,0,0); /* nothing painted yet */
+    assert(!quickSent && !r.info.keys.open);
+    menuVisible=true;
+    input(&r,2,740,0,0,0);
+    input(&r,2,760,1u<<13,0,0);
+    assert(r.info.quick.index==1 && tickWrites==t+2);
+    input(&r,2,790,0,0,0);
+    input(&r,2,810,1,0,0);
+    input(&r,2,890,1,0,0);
+    assert(lastQuick==QUICK_PLAY && quickSent==1 && r.info.quick.open);
+    p.noTicks=true;
+    input(&r,2,920,1u<<10,0,0);
+    input(&r,2,940,0,0,0);
+    input(&r,2,960,1,0,0);
+    assert(!r.info.quick.open && r.info.keys.open && tickWrites==t+3);
+    input(&r,2,980,1,0,0);
+    input(&r,2,1000,0,0,0);
+    assert(nTyped==k);
+    input(&r,2,1020,1,0,0);
+    assert(nTyped==k+1 && typed[k]=='g');
+    for(int ms=1100;ms<=1700;ms+=100) input(&r,2,ms,REAR_L5,0,0);
+    assert(!r.info.quick.open && r.info.keys.open);
+    input(&r,2,1720,2,0,0);
+    input(&r,2,1750,0,0,0);
+    for(int ms=1800;ms<=2400;ms+=100) input(&r,2,ms,REAR_L5,0,0);
+    assert(r.info.quick.open && !r.info.keys.open && tickWrites==t+3);
+    input(&r,2,2440,8,0,0);
+    assert(r.info.quick.confirm);
+    input(&r,2,2460,0,0,0);
+    testFocus++;
+    input(&r,2,2500,1,0,0);
+    input(&r,2,2520,1,0,0);
+    assert(!r.info.quick.open && !r.info.keys.open && nSent==start && quickSent==1);
+    input(&r,2,2540,0,0,0);
+    for(int ms=2600;ms<=3200;ms+=100) input(&r,2,ms,REAR_L5,0,0);
+    assert(r.info.quick.open);
+    change_mode(&r,true);
+    assert(!r.info.quick.open && !r.target);
+    change_mode(&r,false);
+    input(&r,2,3300,0,0,0);
+    for(int ms=3400;ms<=4000;ms+=100) input(&r,2,ms,REAR_L5,0,0);
+    assert(r.info.quick.open);
+    release_owner(&r);
+    assert(!r.info.quick.open && !r.target && !r.quick.capturing);
+    r.steamObserver=true;
+    input(&r,2,4100,0,0,0);
+    for(int ms=4200;ms<=5000;ms+=100) input(&r,2,ms,REAR_L5,0,0);
+    assert(!r.info.quick.open && nSent==start && quickSent==1);
+    release_owner(&r);p.noTicks=false;
+    puts("PASS: quick menu, paint guard, haptic opt-out, keyboard handoff, focus, Xbox and Steam (simulated).");
 }
 static void right_press_feedback(void){
     Reader r={0};r.frequency=1;r.count=3;r.owner.slot=-1;
@@ -482,5 +595,7 @@ int main(void){
     battery_owner();
     keyboard_test();
     keyboard_navigation();
+    quick_menu();
+    quick_release();
     return 0;
 }

@@ -55,27 +55,30 @@ static void draw_keyboard(HDC dc) {
         x+=j?175:242;
     }
 }
+static bool paint_overlay(HWND h,int width,int height,void (*draw)(HDC)) {
+    PAINTSTRUCT ps;HDC dc=BeginPaint(h,&ps);
+    RECT r;GetClientRect(h,&r);
+    HDC buffer=CreateCompatibleDC(dc);
+    HBITMAP image=CreateCompatibleBitmap(dc,px(width),px(height));
+    bool painted=false;
+    if(buffer && image) {
+        HGDIOBJ old=SelectObject(buffer,image);
+        draw(buffer);
+        SetStretchBltMode(dc,HALFTONE);
+        SetBrushOrgEx(dc,0,0,NULL);
+        painted=StretchBlt(dc,0,0,r.right,r.bottom,buffer,0,0,px(width),px(height),SRCCOPY)!=FALSE;
+        SelectObject(buffer,old);
+    }
+    if(image) DeleteObject(image);
+    if(buffer) DeleteDC(buffer);
+    EndPaint(h,&ps);
+    return painted;
+}
 static LRESULT CALLBACK keyboard_proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
     switch(msg) {
         case WM_MOUSEACTIVATE:return MA_NOACTIVATE;
         case WM_ERASEBKGND:return 1;
-        case WM_PAINT: {
-            PAINTSTRUCT ps;HDC dc=BeginPaint(h,&ps);
-            RECT r;GetClientRect(h,&r);
-            HDC buffer=CreateCompatibleDC(dc);
-            HBITMAP image=CreateCompatibleBitmap(dc,px(BOARD_W),px(BOARD_H));
-            if(buffer && image) {
-                HGDIOBJ old=SelectObject(buffer,image);
-                draw_keyboard(buffer);
-                SetStretchBltMode(dc,HALFTONE);
-                SetBrushOrgEx(dc,0,0,NULL);
-                StretchBlt(dc,0,0,r.right,r.bottom,buffer,0,0,px(BOARD_W),px(BOARD_H),SRCCOPY);
-                SelectObject(buffer,old);
-            }
-            if(image) DeleteObject(image);
-            if(buffer) DeleteDC(buffer);
-            EndPaint(h,&ps);return 0;
-        }
+        case WM_PAINT:paint_overlay(h,BOARD_W,BOARD_H,draw_keyboard);return 0;
     }
     return DefWindowProcW(h,msg,wp,lp);
 }
@@ -87,7 +90,6 @@ static bool create_keyboard(void) {
     return keyboardWindow!=NULL;
 }
 static void update_keyboard(bool wasOpen) {
-    if(wasOpen!=view.keys.open) SetTimer(win,1,view.keys.open?16:80,NULL);
     if(!view.keys.open) { ShowWindow(keyboardWindow,SW_HIDE); return; }
     static bool atTop;
     if(!wasOpen || atTop!=view.keys.top) {

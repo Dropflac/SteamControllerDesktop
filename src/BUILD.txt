@@ -1,4 +1,4 @@
-Steam Controller Desktop 0.3.1 — build from this directory
+Steam Controller Desktop 0.4.0 — build from this directory
 
 On Windows, run build.cmd from the repository root with Zig 0.14.1 on PATH.
 Then run .\tests\run-windows.ps1 in PowerShell for the mock reader and XBus
@@ -12,7 +12,7 @@ The packaged build.cmd keeps outputs in build. The manual commands below
 produce a separate SteamControllerDesktop-rebuilt.exe.
 
 zig rc /fo pm.res resource.rc
-zig cc -target x86_64-windows-gnu -O2 -Wall -Wextra -Werror -municode -Wl,--subsystem,windows -s -isystem vendor main.c reader.c core.c gamepad.c keys.c xbus.c -lxinput1_4 pm.res -o SteamControllerDesktop-rebuilt.exe -lhid -lsetupapi -lgdi32 -luser32 -lshell32 -ladvapi32 -ldwmapi
+zig cc -target x86_64-windows-gnu -O2 -Wall -Wextra -Werror -municode -Wl,--subsystem,windows -s -isystem vendor main.c reader.c core.c gamepad.c keys.c quick.c battery_icon.c updates.c xbus.c -lxinput1_4 pm.res -o SteamControllerDesktop-rebuilt.exe -lhid -lsetupapi -lgdi32 -luser32 -lshell32 -ladvapi32 -ldwmapi -lwinhttp -lpowrprof
 
 Portable offline tests (from src with GCC on Linux):
 gcc -std=c11 -O2 -Wall -Wextra -Werror -pedantic core.c test_core.c -lm -o test_core
@@ -74,3 +74,14 @@ To build the optional per-user installer, compile setup.iss from the
 repository root with Inno Setup 6.7.4 after running build.cmd.
 The installer uses the current user's Programs directory and Start menu.
 It never installs a driver. The startup task is selected by default.
+
+In 0.4.0, quick.c implements menu selection and the sleep confirmation
+state machine. quick_view.h acknowledges the Win32 overlay to reader.c.
+The sleep action requires a separate Y confirmation screen and a fresh A
+hold. The automated suite never sends a real power request. The tray icon
+is derived from the same battery snapshot as the main window.
+
+By default a separate WinHTTP worker checks the latest public GitHub tag
+using an HTTPS HEAD request. Automatic redirects and cookies are disabled.
+The UI offers a release page only for a newer numeric version. The daily
+option is under Settings > Updates. No automatic download or installation.

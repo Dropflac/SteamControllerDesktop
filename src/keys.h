@@ -21,5 +21,6 @@ typedef struct { bool consumes; int code; } KeyOutput;
 int key_columns(int row);
 int key_edge(int row,int col);
 int key_value(KeyView view,int row,int col);
+void keys_open(KeyBoard *k);
 KeyOutput keys_step(KeyBoard *k,Sample s,uint64_t now);
 #endif

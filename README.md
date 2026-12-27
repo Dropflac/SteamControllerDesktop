@@ -8,12 +8,12 @@
   and press <kbd>X</kbd> to type in English or Russian.
 </p>
 <p align="center">
-  <a href="https://github.com/Dropflac/SteamControllerDesktop/releases/download/v0.3.1/SteamControllerDesktop-0.3.1-Setup.exe"><kbd>　↓　<b>Download installer</b>　</kbd></a>　
-  <a href="https://github.com/Dropflac/SteamControllerDesktop/releases/download/v0.3.1/SteamControllerDesktop-0.3.1-win64.zip"><kbd>　↓　<b>Portable ZIP</b>　</kbd></a>
+  <a href="https://github.com/Dropflac/SteamControllerDesktop/releases/download/v0.4.0/SteamControllerDesktop-0.4.0-Setup.exe"><kbd>　↓　<b>Download installer</b>　</kbd></a>　
+  <a href="https://github.com/Dropflac/SteamControllerDesktop/releases/download/v0.4.0/SteamControllerDesktop-0.4.0-win64.zip"><kbd>　↓　<b>Portable ZIP</b>　</kbd></a>
 </p>
 <p align="center">
   <b>Windows 11 x64</b> · Steam Controller (2026) · Puck receiver<br>
-  <a href="https://github.com/Dropflac/SteamControllerDesktop/releases/tag/v0.3.1">Release 0.3.1</a> · <a href="https://github.com/Dropflac/SteamControllerDesktop/releases/download/v0.3.1/SHA256SUMS.txt">SHA-256</a> · <a href="LICENSE">MIT</a>
+  <a href="https://github.com/Dropflac/SteamControllerDesktop/releases/tag/v0.4.0">Release 0.4.0</a> · <a href="https://github.com/Dropflac/SteamControllerDesktop/releases/download/v0.4.0/SHA256SUMS.txt">SHA-256</a> · <a href="LICENSE">MIT</a>
 </p>
 
 ## Get started
@@ -34,7 +34,9 @@
 > [!IMPORTANT]
 > **While Steam is running, Steam Input controls the pointer and scrolling.** The app disconnects its virtual Xbox and can still show battery and connection updates. Exit Steam completely to return to mouse mode and use your trackpad settings.
 
-**New in 0.3.1** · The app opens in Russian if your Windows display language is Russian. Otherwise, it opens in English. Both packages include [English](README_EN.txt) and [Russian](README_RU.txt) offline guides.
+**New in 0.4.0** · Hold <kbd>L5</kbd> to open the quick menu. See battery level at a glance in the system tray. The app checks GitHub for updates daily. You can turn this off in Settings.
+
+The app opens in Russian if your Windows display language is Russian. Otherwise, it opens in English. Offline guides are available in [English](README_EN.txt) and [Russian](README_RU.txt).
 
 <details>
 <summary><b>Choose a different language for one session</b></summary>
@@ -70,6 +72,14 @@ Right-click the tray icon and choose **Exit**. In the app folder, run one of the
 </table>
 
 A new profile starts with both speeds at 100% and inertia on both pads. For an immediate stop when you lift your thumb, turn on **Settings → Trackpads → SteamlessController-style right trackpad**. This mode has its own click feedback. Turn it off to adjust right-pad inertia and click strength separately. With Puck, you can toggle haptics for each pad independently.
+
+## Quick menu · 0.4.0
+
+In mouse mode, hold the lower left rear button **L5** by itself for about a second, then release it. Navigate with the left stick or D-pad. Press **A** to select or **B** to close.
+
+<a href="docs/screenshots/quick-en.png"><img src="docs/screenshots/quick-en.png" width="620" alt="Quick menu with the keyboard selected, volume buttons, media playback and desktop controls"></a>
+
+Hold **A** on either volume button to keep adjusting the sound. Screen snip closes the menu before opening the Windows capture tool. To put the computer to sleep, press **Y**, release all buttons, then hold **A** for 1.5 seconds. Press **B** to cancel.
 
 ## Type with the D-pad
 
@@ -111,7 +121,9 @@ Xbox mode needs the separate [ViGEmBus driver](https://github.com/nefarius/ViGEm
 <details>
 <summary><b>Battery, startup, updates and removal</b></summary>
 
-Hover over the tray icon to check battery charge. A dash means the app is waiting for a fresh reading. Open **Settings** to change **Connection and disconnection alerts** or **Start at sign-in**. If you use the ZIP, you can enable startup here.
+In 0.4.0 the tray icon shows the battery level and a lightning bolt while charging. Hover for the exact percentage. A dash means the app is waiting for a fresh reading. **Settings** controls startup and alerts for connection changes, Steam handoffs and low battery at 20%, 10% and 5%.
+
+Use **Settings → Updates** to check manually or disable daily checks. The app requests only the headers of the latest GitHub release page. After a network failure it retries in an hour. You choose the download and install it yourself.
 
 Closing the window hides it. Choose **Exit** before updating or uninstalling. Use Windows Settings → Apps to remove the installed version. For ZIP installs, disable startup, exit and delete the extracted folder. Preferences remain under `HKCU\Software\PuckMouse`. ViGEmBus is managed separately.
 
@@ -120,10 +132,10 @@ Closing the window hides it. Choose **Exit** before updating or uninstalling. Us
 <details>
 <summary><b>Verify a download</b></summary>
 
-The Windows binaries are unsigned. Download them from [Releases](https://github.com/Dropflac/SteamControllerDesktop/releases/tag/v0.3.1). Open PowerShell in your download folder and compare the full result with [SHA256SUMS.txt](https://github.com/Dropflac/SteamControllerDesktop/releases/download/v0.3.1/SHA256SUMS.txt). For the ZIP, substitute its filename.
+The Windows binaries are unsigned. Download them from [Releases](https://github.com/Dropflac/SteamControllerDesktop/releases/tag/v0.4.0). Open PowerShell in your download folder and compare the full result with [SHA256SUMS.txt](https://github.com/Dropflac/SteamControllerDesktop/releases/download/v0.4.0/SHA256SUMS.txt). For the ZIP, substitute its filename.
 
 ~~~powershell
-(Get-FileHash .\SteamControllerDesktop-0.3.1-Setup.exe -Algorithm SHA256).Hash
+(Get-FileHash .\SteamControllerDesktop-0.4.0-Setup.exe -Algorithm SHA256).Hash
 ~~~
 
 </details>

@@ -21,8 +21,8 @@ UI_TEXT(REVERSE,
     L"Reverse scrolling",
     L"Обратная прокрутка")
 UI_TEXT(NOTIFY,
-    L"Connection and disconnection alerts",
-    L"Уведомления о подключении и отключении")
+    L"Connection, battery and Steam alerts",
+    L"Уведомления о связи, заряде и Steam")
 UI_TEXT(STARTUP,
     L"Start at sign-in",
     L"Запускать при входе в Windows")
@@ -198,8 +198,8 @@ UI_TEXT(NO_DEVICE,
     L"Connect your Puck or controller",
     L"Подключите Puck или геймпад")
 UI_TEXT(KEYBOARD_HINT,
-    L"X  ·  Keyboard",
-    L"X  ·  Клавиатура")
+    L"X  Keys   ·   L5  Menu",
+    L"X  Ввод   ·   L5  Меню")
 UI_TEXT(MODE_HINT,
     L"Hold L4 + R4 for 1.2 seconds to switch modes",
     L"Смена режима · удерживайте L4 + R4 в течение 1,2 с")
@@ -378,3 +378,36 @@ UI_TEXT(KEYBOARD_TITLE,
 UI_TEXT(XBOX, L"Xbox 360", L"Xbox 360")
 UI_TEXT(PLUS, L"+", L"+")
 UI_TEXT(MINUS, L"−", L"−")
+UI_TEXT(BATTERY_ALERT,L"Battery at %u%%",L"Осталось %u%% заряда")
+UI_TEXT(PLUG_IN,L"Connect your controller to power",L"Подключите геймпад к зарядке")
+UI_TEXT(STEAM_TAKES,L"Steam is in control",L"Управление у Steam")
+UI_TEXT(STEAM_DETAIL,L"Desktop controls use Steam Input",L"Активна раскладка Steam Input")
+UI_TEXT(APP_TAKES,L"Mouse controls restored",L"Мышь снова активна")
+UI_TEXT(UPDATES,L"Updates",L"Обновления")
+UI_TEXT(NEW_RELEASE,L"Update available",L"Есть обновление")
+UI_TEXT(CHECK_NOW,L"Check for updates",L"Проверить обновления")
+UI_TEXT(CHECKING,L"Checking GitHub…",L"Проверяю GitHub…")
+UI_TEXT(AUTO_CHECK,L"Check GitHub daily",L"Проверять GitHub раз в день")
+UI_TEXT(OPEN_RELEASE,L"Open version %ls on GitHub",L"Открыть версию %ls на GitHub")
+UI_TEXT(UPDATE_INFO,L"v%ls  ·  Tray → Updates",L"v%ls  ·  Трей → Обновления")
+UI_TEXT(UP_TO_DATE,L"You have version %ls. No newer release is available.",L"Установлена версия %ls. Более новых выпусков нет.")
+UI_TEXT(CHECK_FAILED,L"Could not check the latest release on GitHub. Try again later.",L"Не удалось проверить последнюю версию на GitHub. Попробуйте позже.")
+UI_TEXT(UPDATE_PROMPT,
+    L"Version %ls is available. You have %ls.\n\nOpen the GitHub release page to choose a download?",
+    L"Доступна версия %ls. У вас установлена %ls.\n\nОткрыть страницу выпуска на GitHub для скачивания?")
+UI_TEXT(QUICK,L"Quick menu",L"Быстрое меню")
+UI_TEXT(QUICK_MOVE,L"Left stick or D-pad",L"Левый стик или крестовина")
+UI_TEXT(QUIETER,L"Volume down",L"Тише")
+UI_TEXT(LOUDER,L"Volume up",L"Громче")
+UI_TEXT(PLAY_PAUSE,L"Play / pause",L"Пуск / пауза")
+UI_TEXT(PREV_TRACK,L"Previous track",L"Предыдущий трек")
+UI_TEXT(NEXT_TRACK,L"Next track",L"Следующий трек")
+UI_TEXT(Q_KEYS,L"Keyboard",L"Клавиатура")
+UI_TEXT(SWITCH_WINDOW,L"Switch window",L"Сменить окно")
+UI_TEXT(SHOW_DESKTOP,L"Show desktop",L"Рабочий стол")
+UI_TEXT(SNIP,L"Screen snip",L"Снимок области")
+UI_TEXT(SLEEP,L"Sleep",L"Сон")
+UI_TEXT(SLEEP_ASK,L"Put the PC to sleep?",L"Перевести ПК в спящий режим?")
+UI_TEXT(SLEEP_HOLD,L"Hold A for 1.5 seconds to confirm",L"Для подтверждения удерживайте A 1,5 секунды")
+UI_TEXT(SLEEP_FAILED,L"Cannot enter sleep mode",L"Спящий режим недоступен")
+UI_TEXT(CANCEL,L"Cancel",L"Отмена")

@@ -27,7 +27,20 @@ try {
     .\build\test_ui_language.exe
     if ($LASTEXITCODE) { throw 'UI language test failed' }
 
-    zig cc @flags -Itests/reader -Ibuild tests/reader/test.c src/core.c src/gamepad.c src/keys.c -o build/test_reader.exe
+    zig cc @flags tests/test_status.c -o build/test_status.exe
+    if ($LASTEXITCODE) { throw 'Status test build failed' }
+    .\build\test_status.exe
+    if ($LASTEXITCODE) { throw 'Status test failed' }
+    zig cc @flags tests/test_quick.c src/quick.c -o build/test_quick.exe
+    if ($LASTEXITCODE) { throw 'Quick menu test build failed' }
+    .\build\test_quick.exe
+    if ($LASTEXITCODE) { throw 'Quick menu test failed' }
+    zig cc @flags tests/test_updates.c -o build/test_updates.exe -lwinhttp
+    if ($LASTEXITCODE) { throw 'Update test build failed' }
+    .\build\test_updates.exe
+    if ($LASTEXITCODE) { throw 'Update test failed' }
+
+    zig cc @flags -Itests/reader -Ibuild tests/reader/test.c src/core.c src/gamepad.c src/keys.c src/quick.c -o build/test_reader.exe
     if ($LASTEXITCODE) { throw 'Reader build failed' }
     .\build\test_reader.exe
     if ($LASTEXITCODE) { throw 'Reader test failed' }

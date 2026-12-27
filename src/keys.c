@@ -38,6 +38,10 @@ static void center(KeyBoard *k) {
     int r=k->view.row,c=k->view.col;
     k->anchor=(key_edge(r,c)+key_edge(r,c+1))/2;
 }
+void keys_open(KeyBoard *k) {
+    *k=(KeyBoard){.started=true,.view={.open=true,.row=2,.col=5}};
+    center(k);
+}
 static void move(KeyBoard *k,uint32_t d) {
     KeyView *v=&k->view;
     if(d==LEFT || d==RIGHT) {
@@ -69,8 +73,7 @@ KeyOutput keys_step(KeyBoard *k,Sample s,uint64_t now) {
     KeyView *v=&k->view;
     if(!v->open) {
         if(!(edge&BTN_X) || (b&(0xfffffu|PRESS_L|PRESS_R|PRESS_RT|PRESS_LT))!=BTN_X) return out;
-        *v=(KeyView){.open=true,.row=2,.col=5};
-        center(k);
+        keys_open(k);
         out.consumes=true;
         return out;
     }

@@ -1,6 +1,9 @@
 /* Steam Controller Desktop. Keep the legacy mutex, class and settings key
    so older portable builds cannot race this process for the same device. */
 #include "xbus.h"
+#include "battery_icon.h"
+#include "status_events.h"
+#include "updates.h"
 #include <shellapi.h>
 #include <dwmapi.h>
 #include <wchar.h>
@@ -29,7 +32,8 @@ enum {ID_PAUSE=101,ID_SLOW,ID_FAST,ID_LESS,ID_MORE,ID_AUTO,ID_INVERT,
       ID_COPY,ID_HIDE,ID_EXIT,ID_SHOW,ID_RETRY,ID_PASSIVE,ID_RESET,ID_MOUSE,ID_XBOX,
       ID_TICKS,ID_GLIDE,ID_SCROLL_GLIDE,ID_SCROLL_TICKS,
       ID_CLICK_SOFT,ID_CLICK_CLEAR,ID_CLICK_STRONG,ID_CLICK_SINGLE,ID_DIRECT,
-      ID_SETTINGS,ID_BACK,ID_PADS,ID_NOTIFY,ID_CHARGE};
+      ID_SETTINGS,ID_BACK,ID_PADS,ID_NOTIFY,ID_CHARGE,
+      ID_UPDATES,ID_CHECK,ID_DAILY,ID_RELEASE};
 typedef struct {int id,x,y,w,h;TextId label;} Control;
 static const Control controls[]={
     {ID_PAUSE,364,24,106,36,UI_PAUSE},
@@ -44,16 +48,23 @@ static const Control controls[]={
     {ID_INVERT,28,377,436,30,UI_REVERSE},
     {ID_NOTIFY,28,410,436,30,UI_NOTIFY},
     {ID_AUTO,28,443,436,30,UI_STARTUP},
-    {ID_COPY,16,503,253,37,UI_COPY},
-    {ID_EXIT,354,503,122,37,UI_EXIT}
+    {ID_COPY,16,503,211,37,UI_COPY},
+    {ID_UPDATES,236,503,142,37,UI_UPDATES},
+    {ID_EXIT,387,503,89,37,UI_EXIT}
 };
 static HWND win;
 static HINSTANCE instance;
-static HICON icon,smallIcon;
+static HICON icon,smallIcon,batteryIcon;
 static HFONT title,sub,body,medium,small,levelFont;
 static NOTIFYICONDATAW tray;
 static bool inTray,autostart,settings,notifyEnabled;
 static LinkMonitor monitor;
+static StatusEvents statusEvents;
+static bool dailyCheck,manualCheck,pendingRelease,pendingLow,pendingOwner;
+static HANDLE versionThread;
+static ULONGLONG nextCheck;
+static DWORD lastChecked;
+static wchar_t available[48];
 static unsigned linkUps,linkDowns;
 static bool noticeFailed,checkLink;
 static UINT trayCreated;
@@ -82,6 +93,9 @@ static void save_pref(const wchar_t *name,int val) {
 }
 static void load_prefs(void) {
     notifyEnabled=pref(L"LinkNotifications",1)!=0;
+    dailyCheck=pref(L"DailyUpdateCheck",1)!=0;
+    lastChecked=pref(L"ReleaseCheckMinute",0);
+    nextCheck=GetTickCount64()+15000;
     prefs.cfg.speed=clamp((int)pref(L"Speed",100));
     prefs.cfg.scroll=clamp((int)pref(L"Scroll",100));
     prefs.cfg.reverse=pref(L"Reverse",0)!=0;
@@ -177,7 +191,7 @@ static const wchar_t *charge_state(Info i) {
     switch(i.battery.state) {
         case CHARGING:return tr(UI_CHARGING);
         case CHARGED:return tr(UI_CHARGED);
-        case ON_BATTERY:return i.battery.percent<=15?tr(UI_LOW):tr(UI_ON_BATTERY);
+        case ON_BATTERY:return i.battery.percent<=20?tr(UI_LOW):tr(UI_ON_BATTERY);
         default:
             if(i.state==PAUSE || i.state==LOCKED) return tr(UI_UPDATES_PAUSED);
             return i.pid?tr(UI_WAITING_FOR_DATA):tr(UI_NO_DATA);
@@ -248,6 +262,7 @@ static void label(HDC dc,const wchar_t *txt,HFONT font,COLORREF c,int x,int y,in
     SelectObject(dc,previous);
 }
 #include "keyboard_view.h"
+#include "quick_view.h"
 static void paint_xbox(HDC dc,PadReport pad) {
     const wchar_t *names[]={L"A",L"B",L"X",L"Y",L"LB",L"RB",L"L3",L"R3",
         L"↑",L"↓",L"←",L"→",L"Back",L"Start",L"Guide"};
@@ -286,7 +301,7 @@ static void paint_charge(HDC dc) {
     Info i=view;
     int pct=i.battery.percent;
     bool valid=i.battery.state!=0;
-    COLORREF tint=!valid?SOFT:i.battery.state==ON_BATTERY && pct<=15?ERROR_COLOR:ACCENT;
+    COLORREF tint=!valid?SOFT:battery_band(i.battery)?ERROR_COLOR:ACCENT;
     wchar_t text[12]=L"—";
     if(valid) swprintf(text,ARRAYSIZE(text),L"%d%%",pct);
     block(dc,0,0,448,108,16,PANEL);
@@ -319,7 +334,7 @@ static void paint(HDC dc) {
         COLORREF color=status_color(i);
         block(dc,79,53,8,8,4,color);
         label(dc,text,small,color,94,44,266,25,DT_LEFT);
-        if(!i.xbox && !prefs.readOnly)
+        if(!i.xbox && !prefs.readOnly && i.state==ACTIVE)
             label(dc,tr(UI_KEYBOARD_HINT),small,SOFT,165,268,162,34,DT_CENTER);
         return;
     }
@@ -385,8 +400,9 @@ static void draw_control(const DRAWITEMSTRUCT *d) {
         if(id==ID_SETTINGS) txt=tr(UI_SETTINGS_BUTTON);
         if(id==ID_PAUSE && prefs.paused) txt=tr(UI_RESUME);
         if(id==ID_COPY && copied) txt=tr(UI_COPIED);
+        if(id==ID_UPDATES && available[0]) txt=tr(UI_NEW_RELEASE);
         bool primary=(id==ID_XBOX && view.xbox) || (id==ID_MOUSE && !view.xbox) ||
-            (id==ID_PAUSE && prefs.paused);
+            (id==ID_PAUSE && prefs.paused) || (id==ID_UPDATES && available[0]);
         COLORREF fill=primary?(down?RGB(68,194,179):ACCENT):
             (down?RGB(65,84,108):inside?RGB(44,59,78):PANEL);
         bool flat=id==ID_SETTINGS || id==ID_HIDE;
@@ -399,7 +415,7 @@ static void draw_control(const DRAWITEMSTRUCT *d) {
     }
 }
 static bool advanced(int id) {
-    return id==ID_BACK || id==ID_PADS || id==ID_AUTO || id==ID_NOTIFY ||
+    return id==ID_BACK || id==ID_PADS || id==ID_AUTO || id==ID_NOTIFY || id==ID_UPDATES ||
            id==ID_INVERT || id==ID_COPY || id==ID_EXIT || (id>=ID_SLOW && id<=ID_MORE);
 }
 static void page(bool more) {
@@ -426,15 +442,26 @@ static void show(void) {
     RedrawWindow(win,NULL,NULL,RDW_ERASE|RDW_INVALIDATE|RDW_ALLCHILDREN);
 }
 static void set_tray(void) {
+    static Battery shown;
+    static int iconSize;
+    int size=GetSystemMetrics(SM_CXSMICON);
+    HICON old=batteryIcon;
+    if(iconSize!=size || view.battery.state!=shown.state || view.battery.percent!=shown.percent) {
+        shown=view.battery;
+        iconSize=size;
+        batteryIcon=make_battery_icon(shown,size);
+    }
+    tray.hIcon=batteryIcon?batteryIcon:smallIcon;
     wchar_t battery[80];
     charge_text(battery,ARRAYSIZE(battery),view);
     swprintf(tray.szTip,ARRAYSIZE(tray.szTip),PRODUCT L"\n%ls\n%ls",headline(view),battery);
-    if(inTray && Shell_NotifyIconW(NIM_MODIFY,&tray)) return;
-    inTray=Shell_NotifyIconW(NIM_ADD,&tray)!=FALSE;
+    if(!inTray || !Shell_NotifyIconW(NIM_MODIFY,&tray))
+        inTray=Shell_NotifyIconW(NIM_ADD,&tray)!=FALSE;
+    if(old && old!=batteryIcon) DestroyIcon(old);
 }
 static HWND notice;
-static bool noticeUp;
-static wchar_t noticeDetail[90];
+static COLORREF noticeColor;
+static wchar_t noticeTitle[80],noticeDetail[96];
 static LRESULT CALLBACK notice_proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
     switch(msg) {
         case WM_MOUSEACTIVATE:return MA_NOACTIVATE;
@@ -445,16 +472,15 @@ static LRESULT CALLBACK notice_proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
             RECT r;GetClientRect(h,&r);
             HBRUSH bg=CreateSolidBrush(PANEL);FillRect(dc,&r,bg);DeleteObject(bg);
             DrawIconEx(dc,px(16),px(19),icon,px(40),px(40),0,NULL,DI_NORMAL);
-            label(dc,noticeUp?tr(UI_LINK_UP):tr(UI_LINK_DOWN),sub,
-                  noticeUp?ACCENT:ERROR_COLOR,70,10,274,31,DT_LEFT);
-            label(dc,noticeDetail,small,SOFT,70,41,276,24,DT_LEFT);
+            label(dc,noticeTitle,sub,noticeColor,70,10,306,31,DT_LEFT);
+            label(dc,noticeDetail,small,SOFT,70,41,306,24,DT_LEFT);
             EndPaint(h,&ps);
             return 0;
         }
     }
     return DefWindowProcW(h,msg,wp,lp);
 }
-static bool show_notice(bool up) {
+static bool show_notice(const wchar_t *heading,const wchar_t *detailText,COLORREF color) {
     if(!notice) {
         WNDCLASSW wc={.hInstance=instance,.lpfnWndProc=notice_proc,.lpszClassName=L"SCD.LinkNotice"};
         if(!RegisterClassW(&wc) && GetLastError()!=ERROR_CLASS_ALREADY_EXISTS) return false;
@@ -462,12 +488,12 @@ static bool show_notice(bool up) {
             wc.lpszClassName,tr(UI_NOTICE_TITLE),WS_POPUP,0,0,0,0,NULL,NULL,instance,NULL);
         if(!notice || !SetLayeredWindowAttributes(notice,0,250,LWA_ALPHA)) return false;
     }
-    noticeUp=up;
-    if(up) swprintf(noticeDetail,ARRAYSIZE(noticeDetail),L"Steam Controller · %ls",transport(view.pid));
-    else wcscpy(noticeDetail,L"Steam Controller");
+    noticeColor=color;
+    swprintf(noticeTitle,ARRAYSIZE(noticeTitle),L"%ls",heading);
+    swprintf(noticeDetail,ARRAYSIZE(noticeDetail),L"%ls",detailText);
     RECT work;
     if(!SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0)) return false;
-    int w=px(340),h=px(78);
+    int w=px(390),h=px(78);
     SetWindowRgn(notice,CreateRoundRectRgn(0,0,w+1,h+1,px(24),px(24)),FALSE);
     if(!SetWindowPos(notice,HWND_TOPMOST,work.right-w-px(18),work.bottom-h-px(18),
                      w,h,SWP_NOACTIVATE|SWP_SHOWWINDOW)) return false;
@@ -478,7 +504,9 @@ static bool show_notice(bool up) {
 static void link_notice(LinkEvent e) {
     if(!notifyEnabled || e==LINK_QUIET) return;
     bool up=e==LINK_UP;
-    noticeFailed=!show_notice(up);
+    wchar_t text[64]=L"Steam Controller";
+    if(up) swprintf(text,ARRAYSIZE(text),L"Steam Controller · %ls",transport(view.pid));
+    noticeFailed=!show_notice(tr(up?UI_LINK_UP:UI_LINK_DOWN),text,up?ACCENT:ERROR_COLOR);
     if(!noticeFailed) {
         if(up) ++linkUps;
         else ++linkDowns;
@@ -496,9 +524,41 @@ static void hide(void) {
     if(inTray) { ShowWindow(win,SW_HIDE);page(false); }
     else ShowWindow(win,SW_MINIMIZE);
 }
+#include "update_view.h"
+static void status_notices(bool failedSleep) {
+    ControlOwner owner=view.pid && view.state==STEAM?CONTROL_STEAM:
+        view.pid && view.state==ACTIVE?CONTROL_APP:CONTROL_UNKNOWN;
+    if(owner_changed(&statusEvents,owner)) pendingOwner=notifyEnabled;
+    if(low_alert(&statusEvents,view.battery)) pendingLow=notifyEnabled;
+    if(view.battery.state && !battery_band(view.battery)) pendingLow=false;
+    if(!notifyEnabled) pendingLow=pendingOwner=false;
+    if(failedSleep) {
+        show_notice(tr(UI_SLEEP_FAILED),PRODUCT,ERROR_COLOR);
+        return;
+    }
+    if(view.state==LOCKED || (notice && IsWindowVisible(notice))) return;
+    wchar_t text[96];
+    if(pendingLow && view.pid && battery_band(view.battery)) {
+        pendingLow=false;
+        swprintf(text,ARRAYSIZE(text),tr(UI_BATTERY_ALERT),(unsigned)view.battery.percent);
+        show_notice(text,tr(UI_PLUG_IN),ERROR_COLOR);
+    } else if(pendingOwner && owner!=CONTROL_UNKNOWN) {
+        pendingOwner=false;
+        if(owner==CONTROL_STEAM) show_notice(tr(UI_STEAM_TAKES),tr(UI_STEAM_DETAIL),ACCENT);
+        else show_notice(tr(view.xbox?UI_XBOX:UI_APP_TAKES),PRODUCT,ACCENT);
+    } else if(pendingRelease && available[0]) {
+        pendingRelease=false;
+        swprintf(text,ARRAYSIZE(text),tr(UI_UPDATE_INFO),available);
+        show_notice(tr(UI_NEW_RELEASE),text,ACCENT);
+    }
+}
 static void refresh(void) {
     Info i=snapshot();
     bool wasOpen=view.keys.open;
+    bool wasQuick=view.quick.open;
+    bool failedSleep=view.sleepFailures!=i.sleepFailures;
+    bool quickChanged=wasQuick!=i.quick.open || view.quick.index!=i.quick.index ||
+        view.quick.confirm!=i.quick.confirm || view.quick.hold!=i.quick.hold;
     bool keyboardChanged=memcmp(&view.keys,&i.keys,sizeof i.keys)!=0;
     bool modeChanged=view.xbox!=i.xbox;
     bool chargeChanged=view.battery.state!=i.battery.state || view.battery.percent!=i.battery.percent;
@@ -508,7 +568,10 @@ static void refresh(void) {
          i.padR!=view.padR || i.padL!=view.padL || i.stick!=view.stick ||
         view.held!=i.held || i.mi!=view.mi));
     view=i;
+    if(quickChanged || view.quick.open) update_quick(wasQuick,quickChanged);
     if(keyboardChanged) update_keyboard(wasOpen);
+    if(wasQuick!=view.quick.open || wasOpen!=view.keys.open)
+        SetTimer(win,1,view.quick.open || view.keys.open?16:80,NULL);
     if(modeChanged) {
         InvalidateRect(GetDlgItem(win,ID_MOUSE),NULL,FALSE);
         InvalidateRect(GetDlgItem(win,ID_XBOX),NULL,FALSE);
@@ -523,12 +586,14 @@ static void refresh(void) {
                i.state!=PAUSE && i.state!=LOCKED &&
                i.state!=NOACCESS && i.state!=PROBE_ERR;
     link_notice(observe_link(&monitor,watch,i.pid!=0,GetTickCount64()));
+    status_notices(failedSleep);
     if(changed && IsWindowVisible(win)) InvalidateRect(win,NULL,FALSE);
     if(copied && GetTickCount64()>=copied) {
         copied=0; InvalidateRect(GetDlgItem(win,ID_COPY),NULL,FALSE);
     }
+    poll_version();
 }
-static void popup(bool pads);
+static void popup(int source);
 static void action(int id) {
     bool reopen=false;
     switch(id) {
@@ -550,7 +615,15 @@ static void action(int id) {
             select_mode(true);return;
         case ID_SETTINGS: show();page(true);return;
         case ID_BACK: page(false);return;
-        case ID_PADS: popup(true);return;
+        case ID_PADS: case ID_UPDATES: popup(id);return;
+        case ID_RELEASE: open_release();return;
+        case ID_CHECK: begin_check(true);return;
+        case ID_DAILY:
+            dailyCheck=!dailyCheck;
+            save_pref(L"DailyUpdateCheck",dailyCheck);
+            if(!dailyCheck) pendingRelease=false;
+            else nextCheck=GetTickCount64()+1000;
+            return;
         case ID_NOTIFY:
             notifyEnabled=!notifyEnabled;
             if(!notifyEnabled && notice) ShowWindow(notice,SW_HIDE);
@@ -642,12 +715,12 @@ static HMENU pad_menu(void) {
     AppendMenuW(menu,MF_STRING,ID_RESET,tr(UI_RESET));
     return menu;
 }
-static void popup(bool pads) {
-    HMENU menu=pads?pad_menu():CreatePopupMenu();
+static void popup(int source) {
+    HMENU menu=source==ID_PADS?pad_menu():source==ID_UPDATES?updates_menu():CreatePopupMenu();
     if(!menu) return;
     POINT point;
-    if(pads) {
-        RECT r;GetWindowRect(GetDlgItem(win,ID_PADS),&r);
+    if(source) {
+        RECT r;GetWindowRect(GetDlgItem(win,source),&r);
         point=(POINT){r.left,r.bottom};
     } else {
         GetCursorPos(&point);
@@ -663,6 +736,9 @@ static void popup(bool pads) {
         AppendMenuW(menu,MF_STRING,ID_SETTINGS,tr(UI_SETTINGS));
         HMENU options=pad_menu();
         if(options && !AppendMenuW(menu,MF_POPUP,(UINT_PTR)options,tr(UI_PADS))) DestroyMenu(options);
+        HMENU updates=updates_menu();
+        if(updates && !AppendMenuW(menu,MF_POPUP,(UINT_PTR)updates,tr(available[0]?UI_NEW_RELEASE:UI_UPDATES)))
+            DestroyMenu(updates);
         HMENU tools=CreatePopupMenu();
         if(tools) {
             AppendMenuW(tools,MF_STRING,ID_RETRY,tr(UI_RETRY));
@@ -719,7 +795,7 @@ static LRESULT CALLBACK window_proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
         case SHOWME: page(false);show();return 0;
         case TRAY:
             if(lp==WM_LBUTTONUP || lp==NIN_KEYSELECT || lp==NIN_BALLOONUSERCLICK) action(ID_SHOW);
-            else if(lp==WM_RBUTTONUP) popup(false);
+            else if(lp==WM_RBUTTONUP) popup(0);
             return 0;
         case WM_POWERBROADCAST:
             if(wp==PBT_APMRESUMEAUTOMATIC || wp==PBT_APMRESUMESUSPEND) {
@@ -730,10 +806,13 @@ static LRESULT CALLBACK window_proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
         case WM_ENDSESSION: if(wp) DestroyWindow(h);return 0;
         case WM_CLOSE: hide();return 0;
         case WM_DESTROY:
+            if(quickWindow) DestroyWindow(quickWindow);
             if(keyboardWindow) DestroyWindow(keyboardWindow);
             if(notice) DestroyWindow(notice);
             KillTimer(h,1);
             if(inTray) Shell_NotifyIconW(NIM_DELETE,&tray);
+            if(batteryIcon) DestroyIcon(batteryIcon);
+            if(versionThread) CloseHandle(versionThread);
             stop_reader();PostQuitMessage(0);return 0;
     }
     return DefWindowProcW(h,msg,wp,lp);
@@ -791,7 +870,7 @@ int WINAPI wWinMain(HINSTANCE app,HINSTANCE prev,LPWSTR args,int showCmd) {
     win=CreateWindowExW(WS_EX_CONTROLPARENT,CLASS_NAME,PRODUCT L"  " VERSION,style,
         work.left+(work.right-work.left-w)/2,work.top+(work.bottom-work.top-h)/2,
         w,h,NULL,NULL,app,NULL);
-    if(!win || !create_keyboard() || !start_reader(prefs)) {
+    if(!win || !create_keyboard() || !create_quick() || !start_reader(prefs)) {
         MessageBoxW(NULL,tr(UI_START_FAILED),PRODUCT,MB_ICONERROR);
         return 2;
     }

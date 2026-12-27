@@ -1,4 +1,4 @@
-STEAM CONTROLLER DESKTOP                                      0.3.1
+STEAM CONTROLLER DESKTOP                                      0.4.0
 Windows 11 x64  /  Steam Controller (2026)  /  Puck receiver
 =====================================================================
 
@@ -22,6 +22,18 @@ the battery from the Windows system tray.
 Mouse and keyboard need no extra driver. When Steam starts, it takes
 over input. The app can still show connection and battery status when
 reports are available. Fully exit Steam to return to mouse mode.
+
+BATTERY AND UPDATES
+
+The battery icon shows the charge level. A lightning bolt means the
+controller is charging. The app icon returns while data is unavailable.
+Settings lets you turn off connection and Steam handoff alerts together
+with low battery warnings at 20%, 10% and 5%.
+
+Open Settings → Updates to check now or disable daily checks. By default
+the app requests only the headers of the latest GitHub release page.
+After a network failure it retries in an hour. Select an available
+release to open GitHub. You choose the download and install it yourself.
 
 APP LANGUAGE
 
@@ -49,6 +61,15 @@ has its own language switch. Press RB while the keyboard is open.
   Press left trackpad               Middle-click
   LB / RB                           Back / Forward
   X                                 Open the on-screen keyboard
+  Hold L5                           Quick menu
+
+In mouse mode, hold the lower left rear button L5 by itself for
+0.6 seconds and release it. Navigate with the left stick or D-pad.
+Press A to select or B to exit. The keyboard is in the center.
+Adjust volume, play or pause, skip tracks, switch windows, show the
+desktop or snip part of the screen. Hold A to keep adjusting volume.
+For sleep, press Y, release all buttons, then hold A for 1.5 seconds.
+Press B to cancel. The menu is unavailable while Steam is running.
 
 For a precise click, lift your finger, then tap RT. To drag, hold RT
 and move the pointer. Flick the left pad to coast, then touch it to stop.

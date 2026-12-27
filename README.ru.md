@@ -8,12 +8,12 @@
   а <kbd>X</kbd> открывает клавиатуру для ввода на русском и английском.
 </p>
 <p align="center">
-  <a href="https://github.com/Dropflac/SteamControllerDesktop/releases/download/v0.3.1/SteamControllerDesktop-0.3.1-Setup.exe"><kbd>　↓　<b>Скачать установщик</b>　</kbd></a>　
-  <a href="https://github.com/Dropflac/SteamControllerDesktop/releases/download/v0.3.1/SteamControllerDesktop-0.3.1-win64.zip"><kbd>　↓　<b>Переносной ZIP</b>　</kbd></a>
+  <a href="https://github.com/Dropflac/SteamControllerDesktop/releases/download/v0.4.0/SteamControllerDesktop-0.4.0-Setup.exe"><kbd>　↓　<b>Скачать установщик</b>　</kbd></a>　
+  <a href="https://github.com/Dropflac/SteamControllerDesktop/releases/download/v0.4.0/SteamControllerDesktop-0.4.0-win64.zip"><kbd>　↓　<b>Переносной ZIP</b>　</kbd></a>
 </p>
 <p align="center">
   <b>Windows 11 x64</b> · Steam Controller (2026) · Приёмник Puck<br>
-  <a href="https://github.com/Dropflac/SteamControllerDesktop/releases/tag/v0.3.1">Выпуск 0.3.1</a> · <a href="https://github.com/Dropflac/SteamControllerDesktop/releases/download/v0.3.1/SHA256SUMS.txt">SHA-256</a> · <a href="LICENSE">MIT</a>
+  <a href="https://github.com/Dropflac/SteamControllerDesktop/releases/tag/v0.4.0">Выпуск 0.4.0</a> · <a href="https://github.com/Dropflac/SteamControllerDesktop/releases/download/v0.4.0/SHA256SUMS.txt">SHA-256</a> · <a href="LICENSE">MIT</a>
 </p>
 
 ## Быстрый старт
@@ -34,7 +34,9 @@
 > [!IMPORTANT]
 > **Пока Steam запущен, за курсор и прокрутку отвечает Steam Input.** Программа отключает виртуальный Xbox и по возможности продолжает показывать заряд и состояние связи. Полностью выйдите из Steam, чтобы вернуть режим мыши и выбранные настройки трекпадов.
 
-**Новое в 0.3.1** · При запуске программа проверяет язык интерфейса Windows. Если выбран русский, программа открывается на русском, во всех остальных случаях — на английском. В обе поставки входят инструкции [на русском](README_RU.txt) и [на английском](README_EN.txt).
+**Новое в 0.4.0** · Удерживайте <kbd>L5</kbd> для быстрого меню. Заряд теперь виден прямо в трее. Программа проверяет обновления на GitHub раз в день, эту проверку можно отключить в настройках.
+
+При запуске программа выбирает русский интерфейс для русской Windows и английский для остальных языков. Офлайн-инструкции доступны [на русском](README_RU.txt) и [на английском](README_EN.txt).
 
 <details>
 <summary><b>Как выбрать другой язык на один запуск</b></summary>
@@ -70,6 +72,14 @@
 </table>
 
 В новом профиле обе скорости равны 100%, инерция включена на обеих площадках. Чтобы курсор останавливался сразу при отрыве пальца, включите **Настройки → Трекпады → Правый трекпад как в SteamlessController**. У этого режима свой тактильный щелчок. Снимите галочку, чтобы снова настраивать инерцию справа и силу щелчка. Через Puck можно включать и выключать отдачу каждой площадки отдельно.
+
+## Быстрое меню · 0.4.0
+
+В режиме мыши удерживайте только нижнюю левую заднюю кнопку **L5** около секунды и отпустите её. Выбирайте действие левым стиком или крестовиной. Нажмите **A** для запуска или **B** для выхода.
+
+<a href="docs/screenshots/quick-ru.png"><img src="docs/screenshots/quick-ru.png" width="620" alt="Быстрое меню с выбранной клавиатурой, регулировкой громкости и командами рабочего стола"></a>
+
+Для регулировки громкости удерживайте **A** на «Тише» или «Громче». «Снимок области» закрывает меню и вызывает инструмент Windows. Для сна нажмите **Y**, отпустите все кнопки и удерживайте **A** 1,5 секунды. **B** отменяет запрос.
 
 ## Ввод с крестовины
 
@@ -111,7 +121,9 @@
 <details>
 <summary><b>Заряд, автозапуск, обновление и удаление</b></summary>
 
-Наведите курсор на значок в трее, чтобы посмотреть заряд. Прочерк означает, что свежие данные ещё не поступили. В разделе **Настройки** доступны **Уведомления о подключении и отключении** и **Запускать при входе в Windows**. В переносной версии автозапуск можно включить вручную.
+В 0.4.0 уровень заряда виден в трее, при зарядке появляется молния. Наведите курсор для точного процента. Прочерк означает, что свежих данных пока нет. В **Настройках** доступны автозапуск и уведомления о связи, передаче управления Steam и низком заряде при 20%, 10% и 5%.
+
+В разделе **Настройки → Обновления** можно проверить версию вручную или отключить ежедневную проверку GitHub. Программа запрашивает только заголовки страницы последнего выпуска. При ошибке подключения повторяет попытку через час. Скачивание и установка выполняются вручную.
 
 Крестик скрывает окно. Перед обновлением или удалением выберите **Выход**. Установленную копию удалите через «Приложения» в параметрах Windows. Для переносной версии отключите автозапуск, выйдите из программы и удалите папку. Настройки остаются в `HKCU\Software\PuckMouse`. ViGEmBus устанавливается и удаляется отдельно.
 
@@ -120,10 +132,10 @@
 <details>
 <summary><b>Как проверить скачанный файл</b></summary>
 
-У исполняемых файлов нет цифровой подписи. Загружайте их из [раздела Releases](https://github.com/Dropflac/SteamControllerDesktop/releases/tag/v0.3.1). Откройте PowerShell в папке загрузки и выполните команду. Сравните всю строку с [SHA256SUMS.txt](https://github.com/Dropflac/SteamControllerDesktop/releases/download/v0.3.1/SHA256SUMS.txt). Для архива подставьте имя ZIP.
+У исполняемых файлов нет цифровой подписи. Загружайте их из [раздела Releases](https://github.com/Dropflac/SteamControllerDesktop/releases/tag/v0.4.0). Откройте PowerShell в папке загрузки и выполните команду. Сравните всю строку с [SHA256SUMS.txt](https://github.com/Dropflac/SteamControllerDesktop/releases/download/v0.4.0/SHA256SUMS.txt). Для архива подставьте имя ZIP.
 
 ~~~powershell
-(Get-FileHash .\SteamControllerDesktop-0.3.1-Setup.exe -Algorithm SHA256).Hash
+(Get-FileHash .\SteamControllerDesktop-0.4.0-Setup.exe -Algorithm SHA256).Hash
 ~~~
 
 </details>

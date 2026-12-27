@@ -8,3 +8,11 @@ Use a paired Steam Controller 2026 with its Puck. Keep the pointer inside a test
 4. Use MouseCheck to test normal movement, both trackpads and triggers. Verify RT still clicks after closing the keyboard. In Xbox mode confirm X acts as X through XInput and that holding R5 temporarily brings back the pointer without opening the keyboard. This requires an existing ViGEmBus installation.
 5. Start Steam. The app should release its virtual Xbox device and mouse input, leaving only passive status reads where the controller permits. Exit Steam. Verify mouse control returns. No driver change is necessary for the mouse, battery or keyboard checks.
 6. Close the window and verify the app remains in the tray. Choose Exit in the tray menu before updating or uninstalling. A sign-out or reboot is a separate test of startup at login.
+
+## Quick menu, battery and updates in 0.4.0
+
+1. Exit Steam. In mouse mode hold only L5 for about a second, then release it. Expect the quick menu on the foreground monitor with Keyboard selected. Tap right and left, then press A. The keyboard should replace the menu without typing anything. B closes it. Check the same path with the left stick. Verify focus stays with the original window and no stray clicks occur.
+2. Press Y in the menu, release all buttons, then press B to cancel. A second B closes the menu. Use the simulated tests for the full hold. A real confirmation would suspend the PC.
+3. Check that the menu stays closed for a short press of L5, in Xbox mode and while Steam is in control. Check that Steam handoff messages reflect which app owns input, with no duplicate connection alert. Verify that returning to mouse mode preserves both trackpad settings.
+4. Compare the tray gauge and tooltip to the active Puck channel. Check the charging bolt if a charging report is available. The automated tests cover low battery thresholds and missing readings without requiring a battery drain.
+5. In Settings → Updates, check the installed version against the public GitHub release. Try a manual check offline. Confirm that daily checks can be disabled. An update offer should wait for consent before opening a browser and must never launch an installer. The optional command `build\test_updates.exe --live` performs a single online check after the offline suite has been built.

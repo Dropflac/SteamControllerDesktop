@@ -4,6 +4,7 @@
 #include <hidsdi.h>
 #include <setupapi.h>
 #include <tlhelp32.h>
+#include <powrprof.h>
 #include <wchar.h>
 #include <stdlib.h>
 #include <string.h>
@@ -25,11 +26,12 @@ typedef struct {
     Owner owner;
     Mapper mapper;
     KeyBoard keyboard;
+    QuickMenu quick;
     uintptr_t target;
     ModeChord chord;
     Xbox bus;
     ULONGLONG refresh,inputRetry,activated,batteryUntil;
-    bool ready,waitLT,waitRT,steamObserver;
+    bool ready,waitLT,waitRT,steamObserver,waitMenuRelease;
     double frequency;
 } Reader;
 
@@ -39,6 +41,26 @@ static Prefs requested;
 static Info latest;
 static bool restart;
 static int modeCommand=-1;
+static QuickView shownView;
+static ULONGLONG shownAt;
+
+void quick_view_shown(QuickView view) {
+    AcquireSRWLockExclusive(&guard);
+    shownView=view;shownAt=GetTickCount64();
+    ReleaseSRWLockExclusive(&guard);
+}
+static bool presented(QuickView view,ULONGLONG now) {
+    AcquireSRWLockShared(&guard);
+    QuickView shown=shownView;
+    ULONGLONG at=shownAt;
+    ReleaseSRWLockShared(&guard);
+    /* Reject stale selections or a sleep countdown that stopped painting.
+       The UI can have acknowledged this frame just after HID arrival. */
+    if(!at || now>at+300 || view.open!=shown.open) return false;
+    if(!view.open) return true;
+    return shown.index==view.index && shown.confirm==view.confirm &&
+           shown.hold+20>=view.hold;
+}
 
 void select_mode(bool xbox) {
     AcquireSRWLockExclusive(&guard);
@@ -102,6 +124,20 @@ static int steam_running(void) {
 static uintptr_t keyboard_target(void) {
     return (uintptr_t)GetForegroundWindow();
 }
+static bool emit_keys(Reader *r,INPUT *input,UINT count) {
+    SetLastError(0);
+    if(keyboard_target()!=r->target) return false;
+    UINT sent=SendInput(count,input,sizeof(INPUT));
+    if(sent==count) return true;
+    DWORD err=GetLastError();
+    if(sent && sent<count) {
+        /* Presses are followed by their releases in reverse order. */
+        UINT first=sent<count/2?count-sent:sent;
+        SendInput(count-first,input+first,sizeof(INPUT));
+    }
+    r->info.inputError=err?err:ERROR_ACCESS_DENIED;
+    return false;
+}
 static bool send_keys(Reader *r,KeyOutput out) {
     if(!out.code) return true;
     if(!r->target || keyboard_target()!=r->target || !default_desktop() || steam_running()!=0) return false;
@@ -129,17 +165,76 @@ static bool send_keys(Reader *r,KeyOutput out) {
             input[0].ki.wScan=(WORD)out.code;
     }
     input[count-1]=input[0];input[count-1].ki.dwFlags|=KEYEVENTF_KEYUP;
-    SetLastError(0);
-    if(keyboard_target()!=r->target) return false;
-    UINT sent=SendInput(count,input,sizeof(INPUT));
-    if(sent==count) return true;
-    DWORD err=GetLastError();
-    if(sent && sent<count) {
-        UINT first=sent<count/2?count-sent:sent;
-        SendInput(count-first,input+first,sizeof(INPUT));
+    return emit_keys(r,input,count);
+}
+
+/* A separate thread keeps its temporary impersonation token local to
+   this one confirmed sleep request. The process token never changes. */
+static DWORD WINAPI sleep_request(void *unused) {
+    (void)unused;
+    if(!ImpersonateSelf(SecurityImpersonation)) return GetLastError();
+    DWORD error=0;
+    HANDLE token;
+    if(!OpenThreadToken(GetCurrentThread(),TOKEN_ADJUST_PRIVILEGES|TOKEN_QUERY,TRUE,&token))
+        error=GetLastError();
+    else {
+        TOKEN_PRIVILEGES p={.PrivilegeCount=1};
+        p.Privileges[0].Attributes=SE_PRIVILEGE_ENABLED;
+        SetLastError(0);
+        if(!LookupPrivilegeValueW(NULL,L"SeShutdownPrivilege",&p.Privileges[0].Luid) ||
+           !AdjustTokenPrivileges(token,FALSE,&p,0,NULL,NULL) || GetLastError()!=ERROR_SUCCESS)
+            error=GetLastError();
+        else if(!SetSuspendState(FALSE,FALSE,FALSE)) {
+            error=GetLastError();
+            if(!error) error=ERROR_NOT_SUPPORTED;
+        }
+        CloseHandle(token);
     }
-    r->info.inputError=err?err:ERROR_ACCESS_DENIED;
-    return false;
+    if(!RevertToSelf()) error=GetLastError();
+    return error;
+}
+
+static bool send_quick(Reader *r,QuickAction action) {
+    if(!r->target || !default_desktop() || steam_running()!=0 || keyboard_target()!=r->target)
+        return false;
+    if(action==QUICK_SLEEP) {
+        DWORD error=0;
+        HANDLE h=CreateThread(NULL,0,sleep_request,NULL,0,NULL);
+        if(!h) error=GetLastError();
+        else {
+            if(WaitForSingleObject(h,INFINITE)!=WAIT_OBJECT_0 || !GetExitCodeThread(h,&error))
+                error=GetLastError();
+            CloseHandle(h);
+        }
+        if(!error) return true;
+        r->info.sleepFailures++;r->info.inputError=error;
+        return false;
+    }
+    /* Never fold a user's held modifiers into a command or release them. */
+    if((GetAsyncKeyState(VK_CONTROL)|GetAsyncKeyState(VK_MENU)|GetAsyncKeyState(VK_SHIFT)|
+        GetAsyncKeyState(VK_LWIN)|GetAsyncKeyState(VK_RWIN)) & 0x8000) return false;
+    WORD keys[3]={0};
+    UINT n=1;
+    switch(action) {
+        case QUICK_QUIETER:keys[0]=VK_VOLUME_DOWN;break;
+        case QUICK_LOUDER:keys[0]=VK_VOLUME_UP;break;
+        case QUICK_PLAY:keys[0]=VK_MEDIA_PLAY_PAUSE;break;
+        case QUICK_PREVIOUS:keys[0]=VK_MEDIA_PREV_TRACK;break;
+        case QUICK_NEXT:keys[0]=VK_MEDIA_NEXT_TRACK;break;
+        case QUICK_SWITCH:keys[0]=VK_MENU;keys[1]=VK_TAB;n=2;break;
+        case QUICK_DESKTOP:keys[0]=VK_LWIN;keys[1]='D';n=2;break;
+        case QUICK_CAPTURE:keys[0]=VK_LWIN;keys[1]=VK_SHIFT;keys[2]='S';n=3;break;
+        default:return false;
+    }
+    INPUT input[6]={0};
+    for(UINT j=0;j<n;j++) {
+        input[j].type=INPUT_KEYBOARD;
+        input[j].ki.wVk=keys[j];
+        if(n==1 || keys[j]==VK_LWIN) input[j].ki.dwFlags=KEYEVENTF_EXTENDEDKEY;
+        input[2*n-j-1]=input[j];
+        input[2*n-j-1].ki.dwFlags|=KEYEVENTF_KEYUP;
+    }
+    return emit_keys(r,input,2*n);
 }
 static bool send_mouse(Reader *r,DWORD flags,LONG x,LONG y,DWORD data) {
     INPUT in={0};
@@ -245,11 +340,38 @@ static void reset_keys(Reader *r) {
     r->target=0;
     r->keyboard=(KeyBoard){0};
     r->info.keys=(KeyView){0};
+    r->quick=(QuickMenu){0};
+    r->info.quick=(QuickView){0};
+}
+static bool quick_input(Reader *r,Slot *s,Sample sample,ULONGLONG now,Prefs p) {
+    Info *i=&r->info;
+    bool active=i->quick.open || r->quick.capturing;
+    QuickOutput out=quick_step(&r->quick,sample,now,active && presented(i->quick,now));
+    if(!out.consumes) return false;
+    if(!active) {
+        r->target=keyboard_target();
+        r->waitMenuRelease=true;
+        r->keyboard=(KeyBoard){0};
+        r->mapper=(Mapper){0};
+        if(!r->target || !buttons(r,0)) {
+            reset_keys(r);r->inputRetry=now+250;return true;
+        }
+    }
+    i->quick=r->quick.view;
+    if(out.action==QUICK_KEYBOARD) {
+        keys_open(&r->keyboard);
+        i->keys=r->keyboard.view;
+    } else if(out.action && !send_quick(r,out.action)) {
+        reset_keys(r);r->inputRetry=now+500;return true;
+    } else if(!i->quick.open && !r->quick.capturing) reset_keys(r);
+    pad_tick(s,i,now,false,out.tick && !p.noTicks?CLICK_SOFT:CLICK_NONE,false,false);
+    return true;
 }
 static void change_mode(Reader *r,bool xbox) {
     r->info.busError=0;
     if(xbox!=r->info.xbox) {
         reset_keys(r);
+        r->waitMenuRelease=false;
         buttons(r,0);
         r->mapper=(Mapper){0};
         r->inputRetry=0;
@@ -259,6 +381,7 @@ static void change_mode(Reader *r,bool xbox) {
 }
 static void release_owner(Reader *r) {
     reset_keys(r);
+    r->waitMenuRelease=false;
     if(r->owner.slot>=0) {
         Slot *s=&r->slot[r->owner.slot];
         if(s->tickPending) {
@@ -503,11 +626,20 @@ static void process(Reader *r,int id,DWORD bytes,Prefs p,ULONGLONG now) {
         r->inputRetry=0;
     }
     if(!i->xbox && !p.readOnly) {
-        if(i->keys.open && keyboard_target()!=r->target) {
+        if((i->keys.open || i->quick.open || r->quick.capturing) && keyboard_target()!=r->target) {
             reset_keys(r);
             r->mapper=(Mapper){0};
             return;
         }
+        if(!i->keys.open && !i->quick.open && !r->quick.capturing && r->waitMenuRelease) {
+            /* The menu may dismiss while A/B or a trigger is still pressed.
+               Do not turn a second overlapping button into a desktop click. */
+            if((sample.buttons&(0xfffffu|PRESS_L|PRESS_R|PRESS_LT|PRESS_RT)) ||
+               sample.lt>5000 || sample.rt>5000 ||
+               ((sample.buttons&PAD_R) && sample.rightArea>=1800)) return;
+            r->waitMenuRelease=false;
+        }
+        if(!i->keys.open && quick_input(r,s,sample,now,p)) return;
         KeyOutput keys=keys_step(&r->keyboard,sample,now);
         if(keys.consumes) {
             if(!i->keys.open) {
@@ -612,7 +744,10 @@ static DWORD WINAPI run_reader(void *unused) {
             scan=now+(r.count?5200:2100);
             report=0;
         }
-        if(now>=report) { publish(&r,r.steamObserver?STEAM:status(&r));report=now+(r.info.keys.open?12:65); }
+        if(now>=report) {
+            publish(&r,r.steamObserver?STEAM:status(&r));
+            report=now+(r.info.keys.open || r.info.quick.open?12:65);
+        }
         HANDLE list[MAX_SLOTS+2]={done,wake};
         for(int i=0;i<r.count;i++) list[2+i]=r.slot[i].ov.hEvent;
         DWORD k=WaitForMultipleObjects((DWORD)r.count+2,list,FALSE,110);

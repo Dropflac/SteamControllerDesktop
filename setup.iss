@@ -1,6 +1,6 @@
 #define AppName "Steam Controller Desktop"
 #define AppExe "SteamControllerDesktop.exe"
-#define AppVersion "0.3.1"
+#define AppVersion "0.4.0"
 [Setup]
 AppId={{AA823077-008B-4342-8699-1418590C78BF}
 AppName={#AppName}

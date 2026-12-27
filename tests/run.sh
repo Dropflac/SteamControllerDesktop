@@ -11,7 +11,11 @@ if [[ ${SANITIZE:-0} == 1 ]]; then
     # LeakSanitizer cannot inspect processes under some sandbox tracers.
     export ASAN_OPTIONS=${ASAN_OPTIONS:-detect_leaks=0}
 fi
-core=("$src/core.c" "$src/gamepad.c" "$src/keys.c")
+core=("$src/core.c" "$src/gamepad.c" "$src/keys.c" "$src/quick.c")
+for suite in quick status updates; do
+    gcc "${flags[@]}" "test_$suite.c" "$src/quick.c" -o "$tmp/$suite"
+    "$tmp/$suite"
+done
 for suite in core gamepad; do
     gcc "${flags[@]}" "$src/test_$suite.c" "${core[@]}" -lm -o "$tmp/$suite"
     "$tmp/$suite"

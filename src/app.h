@@ -7,13 +7,16 @@
 #include <windows.h>
 #include "gamepad.h"
 #include "keys.h"
-#define VERSION L"0.3.1"
+#include "quick.h"
+#define VERSION L"0.4.0"
 typedef enum { CLICK_NONE,CLICK_SOFT,CLICK_CLEAR,CLICK_STRONG,CLICK_SINGLE } ClickPulse;
 typedef enum {LOOKING,WAITING,ACTIVE,PAUSE,STEAM,LOCKED,NOACCESS,FEATURE_ERR,INPUT_ERR,PROBE_ERR} State;
 typedef struct {
     State state;
     Battery battery;
     KeyView keys;
+    QuickView quick;
+    unsigned sleepFailures;
     int vendorCount,channels,puckChannels,pid,mi,id,bytes,featureBytes,lastId;
     int held;
     bool padR,padL,stick;
