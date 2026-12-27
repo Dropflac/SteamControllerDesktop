@@ -1,0 +1,11 @@
+Steam Controller Desktop · Privacy
+
+The app processes controller input and typing on your PC. It does not send them to the developer. Settings are saved in your Windows account and can remain after uninstalling. Diagnostic reports stay local unless you share them.
+
+By default, the app checks GitHub for a new release once a day. It requests only the response headers. GitHub receives the connection IP address, time, project URL and app name. The request does not include your settings, controller data or installed version. A failed check may retry after an hour.
+
+You can turn off automatic checks on the next page, before the app starts. Manual checks and links you choose to open can still contact GitHub.
+
+Full privacy policy
+https://github.com/Dropflac/SteamControllerDesktop/blob/main/docs/PRIVACY.md
+https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement

@@ -33,8 +33,8 @@ int main(int argc,char **argv) {
 #ifdef _WIN32
     CHECK(check_release(L"bad",latest)==-1 && !*latest);
     if(argc==2 && !strcmp(argv[1],"--live")) {
-        int result=check_release(L"0.4.0",latest);
-        printf("GitHub HTTPS HEAD: current=0.4.0 latest=%ls status=%d\n",latest,result);
+        int result=check_release(L"0.4.1",latest);
+        printf("GitHub HTTPS HEAD: current=0.4.1 latest=%ls status=%d\n",latest,result);
         CHECK(result>=0 && parse_version(latest,local));
         return 0;
     }

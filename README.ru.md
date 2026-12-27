@@ -154,6 +154,12 @@
 
 </details>
 
+## Цифровая подпись
+
+Выпуск 0.4.0 распространяется без цифровой подписи. Для 0.4.1 подготовлены [сборка Windows](https://github.com/Dropflac/SteamControllerDesktop/actions/workflows/windows.yml) и возможность подписания. Подписание отключено. Одобрения SignPath Foundation пока нет.
+
+[Code signing policy · Правила подписания](docs/CODE_SIGNING.md#русский) · [Конфиденциальность](docs/PRIVACY.ru.md)
+
 ## Лицензия и благодарности
 
 Независимый проект для Steam Controller 2026 года, без участия Valve. Лицензия [MIT](LICENSE). Режим прямого управления правым трекпадом основан на [SteamlessController v1.25](https://github.com/ddeverill/SteamlessController/tree/v1.25) Дилана Деверилла ([лицензия](src/SteamlessController-LICENSE.txt)). В проект входят [заголовочные файлы ViGEmClient SDK](src/vendor/ViGEm/LICENSE.txt).

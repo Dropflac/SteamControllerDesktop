@@ -154,6 +154,12 @@ The main binary is `build\SteamControllerDesktop.exe`. To build Setup, compile `
 
 </details>
 
+## Code signing policy
+
+The public 0.4.0 download is unsigned. Work on 0.4.1 includes a [Windows build](https://github.com/Dropflac/SteamControllerDesktop/actions/workflows/windows.yml) and an optional signing step. Signing is disabled. SignPath Foundation has not approved the project.
+
+[Code signing policy](docs/CODE_SIGNING.md) · [Privacy policy](docs/PRIVACY.md)
+
 ## License and credits
 
 An independent [MIT](LICENSE) project for the 2026 Steam Controller, unaffiliated with Valve. The direct right-pad profile is based on [SteamlessController v1.25](https://github.com/ddeverill/SteamlessController/tree/v1.25) by Dylan Deverill ([license](src/SteamlessController-LICENSE.txt)). Includes [ViGEmClient SDK headers](src/vendor/ViGEm/LICENSE.txt).

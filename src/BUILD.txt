@@ -1,4 +1,4 @@
-Steam Controller Desktop 0.4.0 — build from this directory
+Steam Controller Desktop 0.4.1 — build from this directory
 
 On Windows, run build.cmd from the repository root with Zig 0.14.1 on PATH.
 Then run .\tests\run-windows.ps1 in PowerShell for the mock reader and XBus
@@ -75,7 +75,19 @@ repository root with Inno Setup 6.7.4 after running build.cmd.
 The installer uses the current user's Programs directory and Start menu.
 It never installs a driver. The startup task is selected by default.
 
-In 0.4.0, quick.c implements menu selection and the sleep confirmation
+To reproduce the unsigned CI packages from a clean checkout, run build.cmd
+and tests\run-windows.ps1 first, then in PowerShell 7 from the project root
+with Inno Setup 6.7.4 on PATH or the full ISCC.exe path in $env:ISCC, run
+
+.\tools\New-Distribution.ps1 -Stage Programs -Mode Unsigned
+.\tools\New-Distribution.ps1 -Stage Setup -Mode Unsigned
+.\tools\New-Distribution.ps1 -Stage Package -Mode Unsigned
+
+The outputs are in build\dist\Unsigned. The hosted runner bootstrap is
+for GitHub Actions only. Ordinary builds need no signing credentials.
+For the release procedure and planned signing checks, see docs/CODE_SIGNING.md.
+
+In 0.4.1, quick.c implements menu selection and the sleep confirmation
 state machine. quick_view.h acknowledges the Win32 overlay to reader.c.
 The sleep action requires a separate Y confirmation screen and a fresh A
 hold. The automated suite never sends a real power request. The tray icon

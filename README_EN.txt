@@ -1,4 +1,4 @@
-STEAM CONTROLLER DESKTOP                                      0.4.0
+STEAM CONTROLLER DESKTOP                                      0.4.1
 Windows 11 x64  /  Steam Controller (2026)  /  Puck receiver
 =====================================================================
 
@@ -24,6 +24,10 @@ over input. The app can still show connection and battery status when
 reports are available. Fully exit Steam to return to mouse mode.
 
 BATTERY AND UPDATES
+
+The 0.4.1 installer lets you disable scheduled checks before launch.
+For portable use, see docs/PRIVACY.md for the setting to change before
+starting the app. Both packages include the English and Russian policies.
 
 The battery icon shows the charge level. A lightning bolt means the
 controller is charging. The app icon returns while data is unavailable.
